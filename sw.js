@@ -1,5 +1,5 @@
-const CACHE='family-trip-v2';
-const ASSETS=['/','/index.html','/manifest.webmanifest','/icon.svg','/icon-192.png','/icon-512.png','/apple-touch-icon.png','/app.css?v=2','/app.js?v=2'];
+const CACHE='family-trip-v3';
+const ASSETS=['/','/index.html','/manifest.webmanifest','/icon.svg','/icon-192.png','/icon-512.png','/apple-touch-icon.png','/app.css?v=2','/app.js?v=3'];
 // 網路優先、離線才用快取。/api/ 不快取：離線時由頁面顯示「這是幾點查到的」舊班表。
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

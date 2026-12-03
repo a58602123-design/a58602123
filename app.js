@@ -78,8 +78,8 @@ async function open(direction) {
       list = day.j.trips.map(t => ({...t, date: next}));
       first = 0;
     }
-    data = {list, today: s.today, staleAt: day.staleAt, empty: day.j.empty};
     index = Math.max(first, 0);
+    data = {list, today: s.today, staleAt: day.staleAt, empty: day.j.empty, nextIndex: index};
     render();
   } catch (e) {
     $('card').innerHTML = '<p class="when">現在查不到班表，請稍後再按一次。</p>';
@@ -98,7 +98,7 @@ function render() {
     $('earlier').disabled = $('later').disabled = true;
     return;
   }
-  const label = index === data.list.findIndex(x => toMin(x.start) >= toMin(twNow().time)) && t.date === data.today ? '下一班' : '這一班';
+  const label = index === data.nextIndex ? (index === 0 && t.date !== data.today ? '第一班' : '下一班') : '這一班';
   $('when').textContent = `${dayWord(t.date, data.today)} · ${label}`;
   const steps = t.steps.map((s, i) => `
     <div class="step">
