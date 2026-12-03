@@ -3,6 +3,11 @@
 const thsrS = '0803,06:15,07:55;0805,07:00,08:40;1305,07:50,09:16;0809,08:00,09:39;1307,08:50,10:16;0813,09:00,10:39;1309,09:50,11:16;0817,10:00,11:39;0821,11:00,12:39;0825,12:00,13:39;0829,13:00,14:39;0833,14:00,15:39;0837,15:00,16:39;0841,16:00,17:39;0845,17:00,18:39;0849,18:00,19:39;1327,18:50,20:16;0853,19:00,20:39;0857,20:00,21:39;0861,21:00,22:39;0333,21:45,23:11';
 const thsrN = '0300,06:34,07:55;0802,07:00,08:40;1302,07:32,08:55;0806,08:12,09:50;0810,09:12,10:50;0814,10:12,11:50;0818,11:12,12:50;0822,12:12,13:50;0826,13:12,14:50;0830,14:12,15:50;0834,15:12,16:50;0838,16:12,17:50;1320,16:31,17:55;0842,17:12,18:50;0846,18:12,19:50;0850,19:12,20:50;0854,20:12,21:50;1328,20:31,21:55;0858,21:12,22:50;0862,22:16,23:55';
 const thsr = s => s.split(';').map(x => { const [no, dep, arr] = x.split(','); return {DailyTrainInfo: {TrainNo: no}, OriginStopTime: {DepartureTime: dep}, DestinationStopTime: {ArrivalTime: arr}}; });
+// 每日全部車次的格式：StopTimes 依行車順序列出各站
+const trainDate = () => [
+  ...thsr(thsrS).map(x => ({DailyTrainInfo: x.DailyTrainInfo, StopTimes: [{StationID: '0990', DepartureTime: x.OriginStopTime.DepartureTime}, {StationID: '1040', DepartureTime: '09:99'}, {StationID: '1047', ArrivalTime: x.DestinationStopTime.ArrivalTime}]})),
+  ...thsr(thsrN).map(x => ({DailyTrainInfo: x.DailyTrainInfo, StopTimes: [{StationID: '1047', DepartureTime: x.OriginStopTime.DepartureTime}, {StationID: '1040', DepartureTime: '09:99'}, {StationID: '0990', ArrivalTime: x.DestinationStopTime.ArrivalTime}]}))
+];
 const KEYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const day = mask => Object.fromEntries(KEYS.map((k, i) => [k, Number(mask[i])]));
 const tt = (mask, stops) => ({ServiceDay: day(mask), StopTimes: stops.split(' ').map(x => { const [n, t] = x.split('@'); return {StopName: {Zh_tw: n}, DepartureTime: t, ArrivalTime: t}; })});
@@ -33,9 +38,11 @@ function fakeFetch() {
   const f = async (url, opts) => {
     calls.push(url);
     let body;
-    if (url.includes('/OD/0990/to/1047/')) body = thsr(thsrS);
-    else if (url.includes('/OD/1047/to/0990/')) body = thsr(thsrN);
-    else { const m = url.match(/InterCity\/(\d+)/); body = m && bus[m[1]]; }
+    if (url.includes('/DailyTimetable/TrainDate/')) body = trainDate();
+    else if (url.includes('Bus/Schedule/InterCity?')) {
+      const want = [...decodeURIComponent(url).matchAll(/eq '([^']+)'/g)].map(m => m[1]);
+      body = want.flatMap(n => (bus[n] || []).map(x => ({RouteName: {Zh_tw: n}, ...x})));
+    }
     if (!body) return {ok: false, status: 404, json: async () => ({})};
     return {ok: true, status: 200, json: async () => body};
   };

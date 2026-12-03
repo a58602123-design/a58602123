@@ -52,7 +52,9 @@ test('資料只抓一次：第二次查詢用快取', async () => {
   const n = f.calls.length;
   await tripsFor(undefined, 'home', DATE, f);
   assert.strictEqual(f.calls.length, n);
-  assert.strictEqual(n, 4); // 高鐵 1 + 7102 + 7104 + 7111
+  assert.strictEqual(n, 2); // 高鐵全天 1 次 + 7102/7104/7111 合併 1 次
+  await tripsFor(undefined, 'out', DATE, f);
+  assert.strictEqual(f.calls.length, 2, '反方向共用同一份資料');
 });
 
 test('週六用週六的班次（7111A 11:35）', async () => {
@@ -67,8 +69,9 @@ test('不存在的路線回 404', async () => {
 
 test('只轉送白名單內的 TDX 路徑', () => {
   const {ttlFor} = require('../lib/tdx');
-  assert.strictEqual(ttlFor('Rail/THSR/DailyTimetable/OD/0990/to/1047/2026-12-04?$format=JSON'), 6 * 3600);
-  assert.strictEqual(ttlFor('Bus/Schedule/InterCity/7111?$format=JSON'), 12 * 3600);
+  assert.strictEqual(ttlFor('Rail/THSR/DailyTimetable/TrainDate/2026-12-04?$format=JSON'), 6 * 3600);
+  assert.strictEqual(ttlFor(require('../lib/tdx').busPath(['7111', '7102', '7104'])), 12 * 3600);
+  assert.strictEqual(ttlFor('Bus/Schedule/InterCity/7111?$format=JSON'), 0);
   assert.strictEqual(ttlFor("Bus/EstimatedTimeOfArrival/InterCity/7111?$filter=StopName%2FZh_tw%20eq%20'%E5%8D%97'&$format=JSON"), 60);
   assert.strictEqual(ttlFor('Bus/Schedule/City/Taipei?$format=JSON'), 0);
   assert.strictEqual(ttlFor('../../auth'), 0);
