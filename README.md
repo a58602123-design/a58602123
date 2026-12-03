@@ -17,7 +17,7 @@
 ## 設定
 - **路線**：`data/routes.json`。每條路線＝高鐵大站 ⇄ 高鐵在地站 ⇄ 一段或多段公車 ⇄ 家。站名要和 TDX 的 `StopName.Zh_tw` 完全一樣；`tailo` 是台語唸法。`default` 是打開網頁時的預設路線。這個檔案有家裡位置，**repo 要維持不公開**。
 - **轉乘時間**：`transfer`（高鐵轉公車、公車轉公車、公車轉高鐵最少幾分鐘），`maxWait` 最長等多久。
-- **TDX 金鑰**：Vercel 環境變數 `TDX_CLIENT_ID`、`TDX_CLIENT_SECRET`。沒有金鑰時是未登入模式，每個 IP 每天只能查 20 次，只適合本機測試。免費基礎會員點數有限，所以 `/api/trips` 讓 CDN 快取 30 分鐘、`/api/eta` 快取 60 秒，伺服器記憶體也快取 6 小時。
+- **TDX 金鑰**：Vercel 環境變數 `TDX_CLIENT_ID`、`TDX_CLIENT_SECRET`，Production 和 Preview 都要勾（只勾 Production 時預覽網址會查不到，API 回應的 `cause` 會寫「伺服器沒有讀到 TDX 金鑰」）。環境變數改了要重新部署才生效。沒有金鑰時是未登入模式，每個 IP 每天只能查 20 次，只適合本機測試。免費基礎會員點數有限，所以 `/api/trips` 讓 CDN 快取 30 分鐘、`/api/eta` 快取 60 秒，伺服器記憶體也快取 6 小時。
 
 ## 程式
 - `index.html`、`app.js`、`app.css`：畫面。改了要一起把 `?v=` 和 `sw.js` 的 `CACHE` 加大。
