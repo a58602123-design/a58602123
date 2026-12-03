@@ -64,3 +64,12 @@ test('週六用週六的班次（7111A 11:35）', async () => {
 test('不存在的路線回 404', async () => {
   await assert.rejects(tripsFor('nope', 'home', DATE, fakeFetch()), e => e.status === 404);
 });
+
+test('只轉送白名單內的 TDX 路徑', () => {
+  const {ttlFor} = require('../lib/tdx');
+  assert.strictEqual(ttlFor('Rail/THSR/DailyTimetable/OD/0990/to/1047/2026-12-04?$format=JSON'), 6 * 3600);
+  assert.strictEqual(ttlFor('Bus/Schedule/InterCity/7111?$format=JSON'), 12 * 3600);
+  assert.strictEqual(ttlFor("Bus/EstimatedTimeOfArrival/InterCity/7111?$filter=StopName%2FZh_tw%20eq%20'%E5%8D%97'&$format=JSON"), 60);
+  assert.strictEqual(ttlFor('Bus/Schedule/City/Taipei?$format=JSON'), 0);
+  assert.strictEqual(ttlFor('../../auth'), 0);
+});

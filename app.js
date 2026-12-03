@@ -51,6 +51,7 @@ async function fetchDay(date) {
     const r = await fetch(`/api/trips?route=${encodeURIComponent(route.id)}&dir=${dir}&date=${date}`);
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || '查不到');
+    // 成功才存，失敗時下面會改用這台手機上次存的結果
     const all = JSON.parse(store()?.getItem(STORE) || '{}');
     all[key] = {savedAt: Date.now(), j};
     for (const k of Object.keys(all).sort((a, b) => all[a].savedAt - all[b].savedAt).slice(0, -6)) delete all[k];
@@ -82,7 +83,7 @@ async function open(direction) {
     data = {list, today: s.today, staleAt: day.staleAt, empty: day.j.empty, nextIndex: index};
     render();
   } catch (e) {
-    $('card').innerHTML = '<p class="when">現在查不到班表，請稍後再按一次。</p>';
+    $('card').innerHTML = `<p class="when">${esc(e.message && e.message.includes('一分鐘') ? e.message : '現在查不到班表，請稍後再按一次。')}</p>`;
   }
 }
 

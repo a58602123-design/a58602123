@@ -12,6 +12,6 @@ module.exports = async (req, res) => {
     const trips = data.trips.map(t => ({...t, steps: t.steps.map(({kind, no, direction, from, fromLabel, toLabel, dep, arr, wait}) => ({kind, no, direction, from, fromLabel, toLabel, dep, arr, wait}))}));
     return send(res, 200, {...data, trips, checkedAt: new Date().toISOString(), source: '交通部 TDX 運輸資料流通服務（高鐵每日時刻、公路客運表定時刻）'}, 1800);
   } catch (err) {
-    return send(res, err.status || 503, {error: err.status ? err.message : '官方班表暫時查不到，請稍後再試', cause: err.status ? undefined : String(err.message || err)});
+    return send(res, err.status || (err.busy ? 429 : 503), {error: err.status ? err.message : err.busy ? '現在查的人太多，請過一分鐘再按一次' : '官方班表暫時查不到，請稍後再試', cause: err.status ? undefined : String(err.message || err)});
   }
 };
