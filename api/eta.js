@@ -13,6 +13,6 @@ module.exports = async (req, res) => {
     const list = await busEta(base, stop);
     return send(res, 200, {bus, stop, list: list.filter(e => e.no === bus), checkedAt: new Date().toISOString()}, 60);
   } catch (err) {
-    return send(res, 503, {error: '即時到站暫時查不到'});
+    return send(res, 503, {error: '即時到站暫時查不到', cause: String(err.message || err)});
   }
 };
