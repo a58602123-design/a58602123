@@ -1,0 +1,18 @@
+{
+  "default": "nangongguan",
+  "transfer": {"hsrToBus": 25, "busToBus": 15, "busToHsr": 30},
+  "maxWait": 180,
+  "routes": [
+    {
+      "id": "nangongguan",
+      "home": {"name": "南公館", "tailo": "Lâm kong-kuán"},
+      "city": {"name": "南港", "tailo": "Lâm-káng", "station": "0990"},
+      "local": {"name": "雲林", "tailo": "Hûn-lîm", "station": "1047"},
+      "legs": [
+        {"routes": ["7102", "7104"], "from": "高鐵雲林站", "to": "虎尾", "fromLabel": "雲林高鐵站", "toLabel": "虎尾公車站", "toTailo": "Hóo-bué tshia-tsām"},
+        {"routes": ["7111"], "from": "虎尾", "to": "南公館", "fromLabel": "虎尾公車站", "toLabel": "南公館", "toTailo": "Lâm kong-kuán"}
+      ],
+      "familyNotes": ["家人說南公館清晨 06:50 有學生專車經臺西到虎尾，官方班表查不到，沒有算進轉乘。"]
+    }
+  ]
+}
