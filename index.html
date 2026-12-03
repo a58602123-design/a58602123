@@ -1,61 +1,58 @@
 <!doctype html>
 <html lang="zh-Hant"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="一鍵搭車"><meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#153b74"><meta name="description" content="長輩大字版：南港高鐵、雲林高鐵、虎尾、南公館雙向多組班次一鍵查，分享後可加到手機桌面。">
-<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
-<link rel="stylesheet" href="/elder.css?v=14">
-<title>高鐵公車一鍵搭車｜長輩專用</title></head>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="一鍵搭車"><meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#153b74"><meta name="description" content="長輩大字版：高鐵＋公車回家，一鍵看下一班怎麼坐。">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+<link rel="stylesheet" href="/app.css?v=2">
+<title>一鍵搭車</title></head>
 <body><main class="app">
-<header><h1>🚄 高鐵公車搭車</h1><p id="clock">臺灣時間</p></header>
-<p class="prompt">要去哪裡？請按下面的大按鈕 👇</p>
-<section class="choices" aria-label="選擇搭車方向">
-<button id="home" class="route home" type="button" aria-label="南港搭高鐵，轉公車到南公館">
-<span class="emoji" aria-hidden="true">🚄 ➜ 🏠</span><span class="main">南港回南公館</span><span class="sub">南港 → 雲林 → 南公館</span></button>
-<button id="train" class="route train" type="button" aria-label="南公館搭公車，轉高鐵去南港">
-<span class="emoji" aria-hidden="true">🏠 ➜ 🚄</span><span class="main">南公館去南港</span><span class="sub">南公館 → 雲林 → 南港</span></button>
+<section id="start">
+  <header><h1>🚄 一鍵搭車</h1><p id="clock"></p></header>
+  <p class="prompt">要去哪裡？請按 👇</p>
+  <button id="goHome" class="route home" type="button"><span class="emoji" aria-hidden="true">🚄 ➜ 🏠</span><span class="main" id="goHomeText">回家</span></button>
+  <button id="goOut" class="route out" type="button"><span class="emoji" aria-hidden="true">🏠 ➜ 🚄</span><span class="main" id="goOutText">出門</span></button>
 </section>
-<section id="output" class="output" aria-live="polite" hidden>
-<div id="staleBanner" class="staleBanner" role="status" hidden></div>
-<div class="heading" id="tripHeading"></div>
-<div id="slots" class="slots" role="group" aria-label="選時間">
-<button type="button" class="slot" data-slot="upcoming" aria-pressed="true">⏰ 現在以後</button>
-<button type="button" class="slot" data-slot="morning" aria-pressed="false">🌤️ 早上</button>
-<button type="button" class="slot" data-slot="afternoon" aria-pressed="false">☀️ 下午</button>
-</div>
-<button id="dayToggle" class="more" type="button">📅 顯示明天</button>
-<div id="count" class="count"></div>
-<p id="scheduleBasis" class="basisLine"></p>
-<div id="earlyBus"></div>
-<div class="cards" id="cards"></div>
-<button id="more" class="more" type="button" hidden>看更多</button>
-<button id="tables" class="more" type="button" hidden>看全部公車和高鐵班次</button>
-<section id="busTimetable" class="busTimetable" hidden aria-label="7111公車今日全部班次"></section>
-<section id="thsrTimetable" class="railTimetable" hidden aria-label="高鐵完整班次時刻表"></section>
-<div class="notice" id="outputNotice"></div>
+
+<section id="result" hidden aria-live="polite">
+  <button id="back" class="back" type="button">⬅ 回上一頁</button>
+  <div id="banner" class="banner" hidden></div>
+  <p id="when" class="when"></p>
+  <article id="card" class="card"></article>
+  <div class="pager">
+    <button id="earlier" type="button">⬅ 早一班</button>
+    <button id="later" type="button">晚一班 ➡</button>
+  </div>
+  <div class="listen">
+    <button id="sayTai" type="button">🔊 台語聽</button>
+    <button id="sayZh" type="button">🔈 國語聽</button>
+  </div>
+  <p id="status" class="status" role="status"></p>
+  <p class="fine">時刻來自交通部 TDX 官方資料。公車可能誤點，出門前可再看一次。</p>
 </section>
+
 <div class="actions">
-<button id="share" type="button">🔗 傳予家人<br><small>分享網址</small></button>
-<button id="install" type="button">📲 加到桌面<br><small>變成手機捷徑</small></button>
-</div><div id="message" role="status" aria-live="polite"></div>
-<details><summary>👨‍👩‍👧 家人設定（長輩不用開）</summary>
-<label for="date">出發日期</label><input id="date" type="date">
-<label for="time">預計出發時間</label><input id="time" type="time">
-<button class="more" id="reset" type="button">🔄 改回現在</button>
-<p>臺灣時間。查詢結果會寫明高鐵班表依據。若連不上且手機裡有同一天的舊結果，會標示資料時間，不會把它當成剛剛查到的。高鐵完整常態班次獨立列出；公車轉乘少於30分鐘將標示為風險選項，並非沒有該班高鐵。公車為業者公布班表；無法保證即時座位、準點與臨時停駛。南公館與虎尾途中站是推估，出門前務必再向客運確認。</p><p>🔊 台語改為固定臺羅讀音：「十一點」唸 tsa̍p-it tiám。免費展示語音仍可能限流；發音效果請以手機試聽為準，不清楚時使用國語備用。</p>
+  <button id="share" type="button">🔗 傳給家人</button>
+  <button id="install" type="button">📲 加到桌面</button>
+</div>
+
+<details id="family"><summary>👨‍👩‍👧 家人設定（長輩不用開）</summary>
+  <label for="routePick">路線</label><select id="routePick"></select>
+  <label for="date">日期</label><input id="date" type="date">
+  <label for="time">從幾點開始找</label><input id="time" type="time">
+  <button id="reset" type="button" class="plain">🔄 改回現在</button>
+  <ul id="notes" class="notes"></ul>
 </details>
-<footer><a href="https://www.thsrc.com.tw/ArticleContent/a3b630bb-1066-4352-a1ef-58c7b4e8ef7c" target="_blank" rel="noopener">查高鐵官方時刻</a> · <a href="https://www.taiwanbus.tw/eBUSPage/Default.aspx?lan=C" target="_blank" rel="noopener">查公車官方班表</a><br>免費個人使用 · 非高鐵或客運官方 App</footer>
+<footer>非高鐵或客運官方 App · 資料：<a href="https://tdx.transportdata.tw/" target="_blank" rel="noopener">交通部 TDX</a></footer>
 </main>
+
 <dialog id="installDialog" aria-labelledby="installTitle">
 <h2 id="installTitle">📲 放到手機桌面</h2>
-<p>把這個網址傳給家人之後，家人在自己的手機照下面操作一次。</p>
-<h3>🍎 iPhone（用 Safari 開啟）</h3>
-<ol><li>按下方的「分享」圖示 <strong>□↑</strong></li><li>往下找 <strong>「加入主畫面」</strong></li><li>按 <strong>「加入」</strong>，桌面就有圖示。</li></ol>
-<h3>🤖 Android（用 Chrome 開啟）</h3>
-<ol><li>按右上角 <strong>⋮</strong> 三點選單</li><li>按 <strong>「安裝應用程式」</strong> 或「加入主畫面」</li><li>按 <strong>「安裝」</strong>。</li></ol>
-<p>兩種手機都免費。不用到 App Store 找。</p>
-<button class="copy" id="copyLink" type="button">🔗 複製 App 網址</button>
-<button class="done" id="done" type="button">好，我知道了</button>
+<h3>🍎 iPhone（用 Safari 開）</h3>
+<ol><li>按下面的「分享」<strong>□↑</strong></li><li>找 <strong>「加入主畫面」</strong></li><li>按 <strong>「加入」</strong></li></ol>
+<h3>🤖 Android（用 Chrome 開）</h3>
+<ol><li>按右上角 <strong>⋮</strong></li><li>按 <strong>「安裝應用程式」</strong>或「加入主畫面」</li></ol>
+<button id="done" type="button">好，我知道了</button>
 </dialog>
-<script src="/elder.js?v=14" defer></script>
+<script src="/app.js?v=2" defer></script>
 </body></html>
