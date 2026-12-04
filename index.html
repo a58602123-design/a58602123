@@ -4,15 +4,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="一鍵搭車"><meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#153b74"><meta name="description" content="長輩大字版：高鐵＋公車回家，一鍵看下一班怎麼坐。">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
-<link rel="stylesheet" href="/app.css?v=4">
+<link rel="stylesheet" href="/app.css?v=6">
 <title>一鍵搭車</title></head>
 <body><main class="app">
 <section id="start">
   <header><h1>🚄 一鍵搭車</h1><p id="clock"></p></header>
   <p class="prompt">要去哪裡？請按 👇</p>
   <p id="routeNote" class="routeNote" hidden></p>
-  <button id="goHome" class="route home" type="button"><span class="emoji" aria-hidden="true">🚄 ➜ 🏠</span><span class="main" id="goHomeText">回家</span></button>
-  <button id="goOut" class="route out" type="button"><span class="emoji" aria-hidden="true">🏠 ➜ 🚄</span><span class="main" id="goOutText">出門</span></button>
+  <div id="buttons"></div>
 </section>
 
 <section id="result" hidden aria-live="polite">
@@ -55,5 +54,5 @@
 <ol><li>按右上角 <strong>⋮</strong></li><li>按 <strong>「安裝應用程式」</strong>或「加入主畫面」</li></ol>
 <button id="done" type="button">好，我知道了</button>
 </dialog>
-<script src="/app.js?v=5" defer></script>
+<script src="/app.js?v=7" defer></script>
 </body></html>

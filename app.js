@@ -6,6 +6,8 @@ const $ = id => document.getElementById(id);
 const STORE = 'trip-cache-v2';
 const toMin = s => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
 let routes = null, route = null, dir = null, data = null, index = 0, audio = null;
+// 這次查的是哪一種：哪條路線、哪個方向、要不要把鄰近終點（臺西）一起比最快
+let ask = null;
 
 function store() { try { return window.localStorage; } catch (e) { return null; } }
 function twNow() {
@@ -39,8 +41,16 @@ async function loadRoutes() {
 }
 function applyRoute() {
   $('routePick').value = route.id;
-  $('goHomeText').textContent = `${route.city} 回 ${route.home}`;
-  $('goOutText').textContent = `${route.home} 去 ${route.city}`;
+  // 首頁按鈕：一般兩顆；有鄰近終點（南公館＋臺西）時，回家多一顆「最快」，出門多一顆「從臺西出發」
+  const btn = (cls, emoji, main, hint, a) => ({cls, emoji, main, hint, a});
+  const list = [];
+  if (route.also.length) list.push(btn('home fast', '🚄 ➜ 🏁', `🚄 ${route.city} 回家・最快`, `到${[route.home, ...route.also.map(x => x.home)].join('或')}都算`, {route: route.id, dir: 'home', mode: 'fast'}));
+  list.push(btn('home', '🚄 ➜ 🏠', `${list.length ? '🏠 ' : ''}${route.city} 回 ${route.home}`, '', {route: route.id, dir: 'home'}));
+  list.push(btn('out', '🏠 ➜ 🚄', `${list.length > 1 ? '🚄 ' : ''}${route.home} 去 ${route.city}`, '', {route: route.id, dir: 'out'}));
+  for (const x of route.also) list.push(btn('out', '🏠 ➜ 🚄', `🚄 ${x.home} 去 ${route.city}`, '', {route: x.id, dir: 'out'}));
+  $('buttons').className = list.length > 2 ? 'many' : '';
+  $('buttons').innerHTML = list.map((b, i) => `<button class="route ${b.cls}" type="button" data-i="${i}"><span class="emoji" aria-hidden="true">${b.emoji}</span><span class="main">${esc(b.main)}</span>${b.hint ? `<span class="hint">${esc(b.hint)}</span>` : ''}</button>`).join('');
+  $('buttons').querySelectorAll('button').forEach(el => { el.onclick = () => open(list[el.dataset.i].a); });
   // 不是預設路線時，在首頁直接寫清楚（例如臺西線不到南公館）
   $('routeNote').hidden = route.id === routes.default || !route.notes.length;
   $('routeNote').textContent = '⚠ ' + (route.notes[0] || '');
@@ -49,9 +59,9 @@ function applyRoute() {
 }
 
 async function fetchDay(date) {
-  const key = [route.id, dir, date].join('|');
+  const key = [ask.route, ask.dir, ask.mode || '', date].join('|');
   try {
-    const r = await fetch(`/api/trips?route=${encodeURIComponent(route.id)}&dir=${dir}&date=${date}`);
+    const r = await fetch(`/api/trips?route=${encodeURIComponent(ask.route)}&dir=${ask.dir}&date=${date}${ask.mode ? '&mode=' + ask.mode : ''}`);
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || '查不到');
     // 成功才存，失敗時下面會改用這台手機上次存的結果
@@ -67,8 +77,8 @@ async function fetchDay(date) {
   }
 }
 
-async function open(direction) {
-  dir = direction;
+async function open(a) {
+  ask = a; dir = a.dir;
   $('start').hidden = true; $('result').hidden = false;
   $('card').innerHTML = '<p class="when">查詢中，請稍等…</p>'; $('when').textContent = ''; say('');
   const s = startPoint();
@@ -113,7 +123,9 @@ function render() {
       ${i === 0 && s.kind === 'bus' ? '<div class="eta" id="eta"></div>' : ''}
     </div>`).join('');
   const last = t.steps[t.steps.length - 1];
-  $('card').innerHTML = `<p class="depart">${esc(t.start)} 出發</p>${steps}<div class="arrive">🏁 ${esc(t.end)} 到${esc(last.toLabel)}</div>`;
+  // 「最快」會混著到南公館和往臺西的車，每班都寫清楚
+  const dest = ask.mode === 'fast' ? (t.routeId === route.id ? `<p class="dest ok">✅ 這班到${esc(t.dest)}</p>` : `<p class="dest warn">⚠ 這班往${esc(t.dest)}，不到${esc(route.home)}</p>`) : '';
+  $('card').innerHTML = `${dest}<p class="depart">${esc(t.start)} 出發</p>${steps}<div class="arrive">🏁 ${esc(t.end)} 到${esc(last.toLabel)}</div>`;
   $('earlier').disabled = index === 0;
   $('later').disabled = index >= data.list.length - 1;
   loadEta(t);
@@ -126,7 +138,7 @@ async function loadEta(t) {
   const left = toMin(s.dep) - toMin(now.time);
   if (left < -10 || left > 90) return;
   try {
-    const r = await fetch(`/api/eta?route=${encodeURIComponent(route.id)}&bus=${encodeURIComponent(s.no)}&stop=${encodeURIComponent(s.from)}`);
+    const r = await fetch(`/api/eta?route=${encodeURIComponent(t.routeId || ask.route)}&bus=${encodeURIComponent(s.no)}&stop=${encodeURIComponent(s.from)}`);
     const j = await r.json();
     const hit = (j.list || []).filter(e => e.direction === s.direction && e.seconds != null).sort((a, b) => a.seconds - b.seconds)[0];
     const el = $('eta');
@@ -154,7 +166,7 @@ function sayTai() {
   let part = 0;
   const play = () => {
     if (part >= t.steps.length) { say('唸完了。'); return; }
-    audio = new Audio(`/api/taigi?route=${encodeURIComponent(route.id)}&dir=${dir}&date=${t.date}&start=${encodeURIComponent(t.start)}&part=${part}`);
+    audio = new Audio(`/api/taigi?route=${encodeURIComponent(ask.route)}&dir=${dir}&date=${t.date}&start=${encodeURIComponent(t.start)}&part=${part}${ask.mode ? '&mode=' + ask.mode + '&dest=' + encodeURIComponent(t.dest) : ''}`);
     audio.playbackRate = 0.9;
     audio.onended = () => { part++; play(); };
     audio.onerror = () => say('台語暫時唸不出來，請按「國語聽」。');
@@ -173,8 +185,6 @@ async function share() {
   } catch (e) { /* 使用者取消分享 */ }
 }
 
-$('goHome').onclick = () => open('home');
-$('goOut').onclick = () => open('out');
 $('back').onclick = () => { stopVoice(); $('result').hidden = true; $('start').hidden = false; };
 $('earlier').onclick = () => { if (index > 0) { index--; render(); } };
 $('later').onclick = () => { if (index < data.list.length - 1) { index++; render(); } };

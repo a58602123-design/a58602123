@@ -35,3 +35,21 @@ test('南公館路線轉乘時間不受影響（仍 25 分）', async () => {
   const {trips} = await tripsFor('nangongguan', 'home', '2026-12-04', fakeFetch());
   for (const t of trips) assert.ok(t.steps[1].wait >= 25);
 });
+
+test('最快：南公館和臺西混在一起，依出發時間排，每班標明終點；公車只查一次', async () => {
+  tdx._cache.clear();
+  const f = fakeFetch();
+  const {trips} = await tripsFor('nangongguan', 'home', '2026-12-04', f, 'fast');
+  const starts = trips.map(t => t.start);
+  assert.deepStrictEqual(starts, [...starts].sort());
+  assert.ok(trips.some(t => t.dest === '南公館') && trips.some(t => t.dest === '臺西'));
+  const t = trips.find(x => x.dest === '臺西' && x.steps[1].dep === '14:00');
+  assert.strictEqual(t.routeId, 'taixi');
+  assert.strictEqual(f.calls.length, 2, '高鐵 1 次＋全部公車合併 1 次');
+});
+
+test('出門方向不混路線', async () => {
+  tdx._cache.clear();
+  const {trips} = await tripsFor('nangongguan', 'out', '2026-12-04', fakeFetch(), 'fast');
+  assert.ok(trips.every(t => t.routeId === 'nangongguan'));
+});
