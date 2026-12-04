@@ -5,6 +5,7 @@
   "routes": [
     {
       "id": "nangongguan",
+      "also": ["taixi"],
       "home": {"name": "南公館", "tailo": "Lâm kong-kuán"},
       "city": {"name": "南港", "tailo": "Lâm-káng", "station": "0990"},
       "local": {"name": "雲林", "tailo": "Hûn-lîm", "station": "1047"},

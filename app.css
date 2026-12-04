@@ -39,3 +39,6 @@ dialog button{width:100%;font-weight:800;margin-top:10px}
 @media (prefers-color-scheme:dark){:root{--bg:#10151f;--ink:#f3f4f6;--card:#1b2330;--line:#3a4558;--muted:#c3cad6;--warn:#fdba74}
 button{background:#1b2330;color:var(--ink)}.listen button{background:#2a2416}details,dialog{background:#1b2330;color:var(--ink)}.banner{background:#2a1d12}select,input{background:#10151f;color:var(--ink)}}
 .routeNote{font-size:22px;font-weight:700;background:#fff3c4;color:#5a4300;border-radius:14px;padding:10px 14px;margin:0 0 12px}
+#buttons.many .route{padding:16px 12px;margin-bottom:14px}#buttons.many .route .emoji{font-size:36px}#buttons.many .route .main{font-size:38px}
+.route .hint{display:block;font-size:26px;font-weight:700;opacity:.92;margin-top:4px}.route.fast{background:#7c2d12}
+.dest{font-size:30px;font-weight:800;border-radius:14px;padding:8px 14px;margin:0 0 10px}.dest.ok{background:#dcfce7;color:#14532d}.dest.warn{background:#fee2e2;color:#991b1b}

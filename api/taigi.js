@@ -76,8 +76,8 @@ async function handler(req, res) {
   if (!['home', 'out'].includes(dir) || !validDate(date) || !/^\d\d:\d\d$/.test(start) || !Number.isInteger(part)) return json(res, 400, '參數錯誤');
   let segments;
   try {
-    const {trips} = await tripsFor(q.route ? String(q.route) : undefined, dir, date);
-    const trip = trips.find(t => t.start === start);
+    const {trips} = await tripsFor(q.route ? String(q.route) : undefined, dir, date, undefined, q.mode === 'fast' ? 'fast' : undefined);
+    const trip = trips.find(t => t.start === start && (!q.dest || t.dest === String(q.dest)));
     if (!trip) return json(res, 404, '找不到這組車次');
     segments = tailoSegments(trip);
   } catch (err) { return json(res, err.status || 503, '班表暫時查不到'); }
