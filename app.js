@@ -44,10 +44,10 @@ function applyRoute() {
   // 首頁按鈕：一般兩顆；有鄰近終點（南公館＋臺西）時，回家多一顆「最快」，出門多一顆「從臺西出發」
   const btn = (cls, emoji, main, hint, a) => ({cls, emoji, main, hint, a});
   const list = [];
-  if (route.also.length) list.push(btn('home fast', '🚄 ➜ 🏁', `${route.city} 回家・最快`, `${[route.home, ...route.also.map(x => x.home)].join('、')}都算，會寫到哪裡`, {route: route.id, dir: 'home', mode: 'fast'}));
-  list.push(btn('home', '🚄 ➜ 🏠', `${route.city} 回 ${route.home}`, '', {route: route.id, dir: 'home'}));
-  list.push(btn('out', '🏠 ➜ 🚄', `${route.home} 去 ${route.city}`, '', {route: route.id, dir: 'out'}));
-  for (const x of route.also) list.push(btn('out', '🏠 ➜ 🚄', `${x.home} 去 ${route.city}`, '', {route: x.id, dir: 'out'}));
+  if (route.also.length) list.push(btn('home fast', '🚄 ➜ 🏁', `🚄 ${route.city} 回家・最快`, `到${[route.home, ...route.also.map(x => x.home)].join('或')}都算`, {route: route.id, dir: 'home', mode: 'fast'}));
+  list.push(btn('home', '🚄 ➜ 🏠', `${list.length ? '🏠 ' : ''}${route.city} 回 ${route.home}`, '', {route: route.id, dir: 'home'}));
+  list.push(btn('out', '🏠 ➜ 🚄', `${list.length > 1 ? '🚄 ' : ''}${route.home} 去 ${route.city}`, '', {route: route.id, dir: 'out'}));
+  for (const x of route.also) list.push(btn('out', '🏠 ➜ 🚄', `🚄 ${x.home} 去 ${route.city}`, '', {route: x.id, dir: 'out'}));
   $('buttons').className = list.length > 2 ? 'many' : '';
   $('buttons').innerHTML = list.map((b, i) => `<button class="route ${b.cls}" type="button" data-i="${i}"><span class="emoji" aria-hidden="true">${b.emoji}</span><span class="main">${esc(b.main)}</span>${b.hint ? `<span class="hint">${esc(b.hint)}</span>` : ''}</button>`).join('');
   $('buttons').querySelectorAll('button').forEach(el => { el.onclick = () => open(list[el.dataset.i].a); });
