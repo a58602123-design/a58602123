@@ -41,6 +41,9 @@ function applyRoute() {
   $('routePick').value = route.id;
   $('goHomeText').textContent = `${route.city} 回 ${route.home}`;
   $('goOutText').textContent = `${route.home} 去 ${route.city}`;
+  // 不是預設路線時，在首頁直接寫清楚（例如臺西線不到南公館）
+  $('routeNote').hidden = route.id === routes.default || !route.notes.length;
+  $('routeNote').textContent = '⚠ ' + (route.notes[0] || '');
   $('notes').innerHTML = route.notes.map(n => `<li>${esc(n)}</li>`).join('');
   store()?.setItem('route', route.id);
 }
