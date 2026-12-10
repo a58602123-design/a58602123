@@ -1,0 +1,111 @@
+:root{
+  --ink:#14171c; --ink2:#3d4450; --mute:#7b8494; --line:#e6e8ec; --bg:#f3f4f6; --card:#fff;
+  --up:#d63a3a; --up-bg:#fbe3e3; --dn:#16924f; --dn-bg:#dff3e7; --hi:#c9d3e6;
+  --head:#1b1f26; --gold:#c8a24a;
+  --f:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);-webkit-text-size-adjust:100%}
+.bd{font-size:18px;line-height:1.35;font-variant-numeric:tabular-nums}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+
+/* 頁首：深色漸層，學 LearnInvest 的黑底暗紅 */
+.bd-top{background:linear-gradient(115deg,#111317 0%,#1c1f25 55%,#4a1518 100%);color:#fff;padding:14px 16px 12px;position:relative}
+.bd-brand{display:flex;align-items:center;gap:6px;font-size:14px;color:#d8dbe2;flex-wrap:wrap}
+.bd-logo{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;background:#fff;color:#111;font-weight:800;font-size:14px}
+.bd-sep{color:#555}
+.bd-en{letter-spacing:.18em;color:#e2564f;font-size:11px;font-weight:600}
+.bd-date{margin-left:auto;font-weight:700;color:#fff;font-size:15px}
+.bd-title{margin:8px 0 2px;font-size:30px;font-weight:800;letter-spacing:.02em}
+.bd-sub{margin:0;color:#c6cad3;font-size:15px}
+.bd-pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.bd-pill{padding:4px 10px;border-radius:6px;background:#2a2f38;color:#c9ced8;font-size:14px;font-weight:600;border:0;cursor:pointer}
+.bd-pill.on{background:#e2453f;color:#fff}
+
+.bd-main{padding:12px 10px 4px;max-width:1280px;margin:0 auto}
+.bd-loading{padding:40px;text-align:center;color:var(--mute)}
+
+/* 大盤卡 */
+.mk{background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.mk-row{display:flex;gap:10px;align-items:stretch}
+.mk-idx{flex:1;min-width:0}
+.mk-name{font-size:15px;color:var(--ink2);font-weight:600}
+.mk-val{font-size:25px;font-weight:800;margin-top:2px;letter-spacing:-.01em}
+.mk-chg{font-size:17px;font-weight:700}
+.mk-sw{margin-top:10px;border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600}
+.mk-sw b{font-size:26px;line-height:1.1}
+.mk-sw.off{background:var(--dn-bg);color:var(--dn)}
+.mk-sw.on{background:var(--up-bg);color:var(--up)}
+.mk-note{margin-top:8px;font-size:14px;color:var(--ink2)}
+.up{color:var(--up)} .dn{color:var(--dn)} .flat{color:var(--ink2)}
+
+/* 族群卡 */
+.sec-h{display:flex;align-items:baseline;gap:8px;margin:16px 4px 8px}
+.sec-h h2{margin:0;font-size:21px}
+.sec-h small{color:var(--mute);font-size:14px}
+.gc{display:block;background:var(--card);border-radius:14px;margin-bottom:10px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.05);border-left:8px solid var(--c,#555);cursor:pointer}
+.gc:active{transform:scale(.995)}
+.gc-h{display:flex;align-items:center;gap:10px;padding:12px 12px 6px}
+.gc-name{font-size:24px;font-weight:800}
+.gc-n{font-size:14px;color:var(--mute);font-weight:600}
+.gc-avg{margin-left:auto;text-align:right}
+.gc-avg b{font-size:24px;display:block;line-height:1.1}
+.gc-avg small{font-size:12px;color:var(--mute)}
+.gc-meta{display:flex;gap:14px;padding:0 12px 8px;font-size:15px;color:var(--ink2);flex-wrap:wrap}
+.gc-meta b{color:var(--ink)}
+.gc-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:0 8px 10px}
+.tile{border-radius:8px;padding:6px 6px;text-align:center;min-width:0}
+.tile .t-n{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .t-p{font-size:16px;font-weight:800}
+.gc-go{display:block;text-align:center;font-size:14px;color:var(--mute);padding:0 0 10px}
+
+/* 族群頁 */
+.gp-tabs{display:flex;gap:6px;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 2px;margin:0 -2px}
+.gp-tab{flex:1;border:0;border-radius:10px;background:#e3e6eb;padding:10px 4px;font-size:17px;font-weight:700;color:var(--ink2);cursor:pointer}
+.gp-tab.on{background:var(--head);color:#fff}
+.gp-tab .star{color:var(--gold)}
+.tw{background:var(--card);border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.tbl{width:100%;border-collapse:collapse;table-layout:fixed}
+.tbl th{background:#fff;font-size:14px;color:var(--ink2);font-weight:600;padding:8px 2px;border-bottom:2px solid var(--ink);line-height:1.2}
+.tbl th small{display:block;color:var(--mute);font-size:11px;font-weight:500}
+.tbl thead .grp th{background:var(--head);color:#fff;font-size:15px;letter-spacing:.3em;border:0;border-left:2px solid #fff;padding:6px 0}
+.tbl td{padding:0 2px;height:58px;text-align:center;border-bottom:1px solid var(--line);font-size:18px;font-weight:600}
+.tbl td.nm{text-align:left;padding-left:8px;border-left:6px solid var(--c,#999)}
+.nm b{display:block;font-size:19px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm small{font-size:13px;color:var(--mute);font-weight:500}
+.nm .mkt{margin-left:4px;font-size:11px;padding:0 4px;border-radius:4px;background:#eef0f3;color:var(--ink2)}
+.tbl tr.ref td{background:#f7f8fa;height:52px}
+.tbl tr.ref .nm{border-left-color:#bbb}
+.cell2 b{display:block;font-size:19px}
+.cell2 span{font-size:15px}
+.ma{letter-spacing:.06em;font-size:19px}
+.ma i{font-style:normal}
+.ma small{display:block;font-size:10px;color:var(--mute);letter-spacing:.2em;font-weight:500}
+.spark{display:block;width:100%;height:40px}
+.na{color:#b8bec8;font-weight:500}
+.tag{display:inline-block;font-size:13px;padding:1px 6px;border-radius:5px;background:#eef0f3;color:var(--ink2);margin:1px;font-weight:600;white-space:nowrap}
+.tag.long{background:var(--up-bg);color:var(--up)}
+.tag.short{background:var(--dn-bg);color:var(--dn)}
+.txt{font-size:14px;text-align:left!important;line-height:1.3;padding:6px 6px!important;font-weight:500!important}
+.gp-back{display:inline-flex;align-items:center;gap:4px;font-size:16px;font-weight:700;color:var(--ink2);padding:4px 2px 8px;cursor:pointer;background:none;border:0}
+
+/* 頁尾 */
+.bd-foot{max-width:1280px;margin:0 auto;padding:6px 14px 28px;color:var(--ink2);font-size:14px}
+.bd-legend{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:#fff;border-radius:12px;padding:10px 12px}
+.lg{display:inline-flex;align-items:center;gap:4px}
+.lg i{display:inline-block;width:18px;height:14px;border-radius:3px}
+.bd-src{margin-top:10px;line-height:1.5}
+.bd-disc{margin:8px 0 0;color:var(--mute);font-size:13px}
+
+/* 寬螢幕：一次看全部欄位（LearnInvest 原版那種大表） */
+@media (min-width:900px){
+  .bd{font-size:16px}
+  .bd-title{font-size:38px}
+  .gc-wrap{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .gc{margin:0}
+  .tbl td{height:50px;font-size:16px}
+  .nm b{font-size:17px}
+}
+
+.tbl td.strong span{color:#fff!important}
