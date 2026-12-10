@@ -79,7 +79,7 @@ button{font:inherit;color:inherit}
 .tbl tr.ref .nm{border-left-color:#bbb}
 .cell2 b{display:block;font-size:19px}
 .cell2 span{font-size:15px}
-.ma{letter-spacing:.06em;font-size:19px}
+.ma{letter-spacing:0;font-size:15px;white-space:nowrap}
 .ma i{font-style:normal}
 .ma small{display:block;font-size:10px;color:var(--mute);letter-spacing:.2em;font-weight:500}
 .spark{display:block;width:100%;height:40px}
@@ -109,3 +109,30 @@ button{font:inherit;color:inherit}
 }
 
 .tbl td.strong span{color:#fff!important}
+
+.ptag{display:block;margin-top:2px;font-size:12px;color:#b12a2a;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr.row{cursor:pointer}
+tr.row:active td{filter:brightness(.95)}
+.gc-rk{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--head);color:#fff;font-size:15px;font-weight:800}
+.gp-sum{display:flex;gap:14px;flex-wrap:wrap;font-size:16px;color:var(--ink2);padding:0 4px 6px}
+.gp-sum b{font-size:18px}
+.gp-sort{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mute);padding:0 2px 4px;flex-wrap:wrap}
+.gp-sort button{border:1px solid #d5d9e0;background:#fff;border-radius:16px;padding:4px 11px;font-size:15px;font-weight:600;cursor:pointer}
+.gp-sort button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.dt{background:#fff;border-radius:14px;padding:12px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.dt-top{display:flex;justify-content:space-between;align-items:center}
+.dt-top .ma{font-size:24px}
+.dt-top .ma small{font-size:12px}
+.dt-px{font-size:40px;font-weight:800;line-height:1}
+.dt-note{display:block;font-size:12px;color:var(--mute);font-weight:500}
+.big{display:block;width:100%;height:auto;margin-top:8px}
+.dt-pick{background:#fff;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:15px}
+.dt-h{margin:16px 4px 8px;font-size:20px}
+.kvs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.kv{background:#fff;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column}
+.kv span{font-size:14px;color:var(--ink2)}
+.kv b{font-size:24px;font-weight:800}
+.kv small{font-size:12px;color:var(--mute)}
+@media (min-width:900px){.kvs{grid-template-columns:repeat(4,1fr)}.dt{max-width:760px}}
+.kv small{color:inherit;opacity:.75}
+.tbl td.chipc{font-size:16px;letter-spacing:-.02em}

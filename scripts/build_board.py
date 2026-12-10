@@ -110,7 +110,9 @@ def main(src, ymd):
         if tgt is None: continue
         for key, label in F.items():
             v = num(pick(row, label))
-            if v is not None and (tgt.get(key) is None or key not in ('close', 'pct')): tgt[key] = v
+            if v is not None and (tgt.get(key) is None or key not in ('close', 'pct') or (key == 'pct' and tgt.get('pctNote'))):
+                tgt[key] = v
+                if key == 'pct' and tgt.get('pctNote'): tgt['pctNote'] = '除權息日，漲跌照官方參考價計算'
         rm = pick(row, '營收月份')
         if rm: tgt['revMonth'] = rm
         wk = pick(row, '近一年週收盤')
@@ -131,7 +133,7 @@ def main(src, ymd):
     ]
     if ind:
         sources.append({'name': '均線、一年走勢、法人、融資、本益比、營收、毛利率、EPS',
-                        'from': '證交所、櫃買中心、公開資訊觀測站（小主機資料庫每晚彙整）'})
+                        'from': '證交所、櫃買中心、公開資訊觀測站（毛利率為今年前三季累計；融資 5 日算到前一交易日）'})
     out = {'date': f'{ymd[:4]}-{ymd[4:6]}-{ymd[6:]}', 'built': datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).strftime('%Y-%m-%d %H:%M'),
            'hasIndicators': bool(ind), 'market': market, 'groups': [groups[g] for g in order], 'stocks': stocks, 'sources': sources}
     return out

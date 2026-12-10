@@ -8,7 +8,7 @@ function isNum(v){return typeof v==='number'&&isFinite(v)}
 function fmt(v,d){if(!isNum(v))return null;return v.toLocaleString('zh-TW',{minimumFractionDigits:d,maximumFractionDigits:d})}
 function pct(v,d){if(!isNum(v))return null;var a=Math.abs(v);if(d==null)d=a>=100?0:(a>=10?0:1);return (v>0?'+':v<0?'−':'')+fmt(a,d)+'%'}
 function signInt(v){if(!isNum(v))return null;return (v>0?'+':v<0?'−':'')+fmt(Math.abs(Math.round(v)),0)}
-function price(v){if(!isNum(v))return null;if(Math.abs(v-Math.round(v))<1e-9)return fmt(v,0);return fmt(v,v>=100?1:2)}
+function price(v){if(!isNum(v))return null;if(v>=10000)return fmt(v,0);if(Math.abs(v-Math.round(v))<1e-9)return fmt(v,0);return fmt(v,v>=100?1:2)}
 function cls(v){return !isNum(v)||v===0?'flat':(v>0?'up':'dn')}
 function NA(){return '<span class="na">—</span>'}
 
@@ -58,10 +58,10 @@ var COLS={
   f5:{h:'外資',sub:'5日 張',w:20,td:function(s,g){return chip(s.f5,g,'f5')}},
   i5:{h:'投信',sub:'5日 張',w:20,td:function(s,g){return chip(s.i5,g,'i5')}},
   d5:{h:'自營',sub:'5日 張',w:20,td:function(s,g){return chip(s.d5,g,'d5')}},
-  m5:{h:'融資',sub:'5日增減',w:20,td:function(s,g){return chip(s.m5,g,'m5',true)}},
+  m5:{h:'融資',sub:'5日增減',w:20,td:function(s,g){return chip(s.m5,g,'m5')}},
   pe:{h:'本益比',sub:'近四季',w:18,td:function(s,g){var r=rangeOf(g,'pe');return {html:isNum(s.pe)&&s.pe>0?(s.pe>200?'>200':fmt(s.pe,1)):NA(),style:isNum(s.pe)&&s.pe>0?blue(Math.min(s.pe,80),Math.min(r[0],80),Math.min(r[1],80)):''}}},
-  rev:{h:'月營收',sub:'年增',w:20,td:function(s){return {html:pct(s.revYoY)||NA(),style:heat(s.revYoY,100)}}},
-  gm:{h:'毛利率',sub:'最近一季',w:18,td:function(s,g){var r=rangeOf(g,'gm');return {html:isNum(s.gm)?fmt(s.gm,s.gm>=10?0:1)+'%':NA(),style:blue(s.gm,r[0],r[1])}}},
+  rev:{h:'月營收',sub:'年增',w:20,subf:function(g){var m=(g.filter(function(x){return x.revMonth})[0]||{}).revMonth;return m?(+m.slice(4))+'月年增':'年增'},td:function(s){return {html:pct(s.revYoY)||NA(),style:heat(s.revYoY,100)}}},
+  gm:{h:'毛利率',sub:'今年前三季',w:18,td:function(s,g){var r=rangeOf(g,'gm');return {html:isNum(s.gm)?fmt(s.gm,s.gm>=10?0:1)+'%':NA(),style:blue(s.gm,r[0],r[1])}}},
   eps:{h:'今年EPS',sub:'年增',w:24,td:function(s){return {html:isNum(s.eps)?'<div class="cell2"><b>'+fmt(s.eps,2)+'</b><span class="'+cls(s.epsYoY)+'">'+(pct(s.epsYoY)||'')+'</span></div>':NA(),style:heat(s.epsYoY,150),cls:isNum(s.epsYoY)&&Math.abs(s.epsYoY)/150>0.55?'strong':''}}},
   pick:{h:'名單',sub:'榜別・型態',w:34,td:function(s){var ps=s.picks||[];return {html:ps.map(function(p){return '<span class="tag long">'+esc(p.src==='搜股2'?'搜股2':'雙榜')+'・'+esc(p.board)+'</span><span class="tag">'+esc(p.pattern)+'</span>'}).join('')||NA(),cls:'txt'}}},
   trig:{h:'突破價',sub:'失效價',w:20,td:function(s){var p=(s.picks||[])[0]||{};return {html:'<div class="cell2"><b>'+(price(p.trigger)||'—')+'</b><span class="dn">'+(price(p.stop)||'—')+'</span></div>'}}},
@@ -72,7 +72,8 @@ var COLS={
 function chip(v,g,k,inv){
   if(!isNum(v))return {html:NA()};
   var mx=Math.max.apply(null,g.map(function(s){return Math.abs(s[k]||0)}))||1;
-  return {html:signInt(v),style:heat(inv?-v:v,mx)};
+  var t=Math.abs(v)>=10000?(v>0?'+':'−')+fmt(Math.abs(v)/10000,1)+'萬':signInt(v);
+  return {html:t,style:heat(inv?-v:v,mx),cls:'chipc'};
 }
 var FACETS={
   tech:{name:'技術',star:true,grp:'技術面',cols:['today','spark','ma','vr']},
@@ -100,19 +101,21 @@ function overview(){
   var kinds=[['選股名單','long short'],['追蹤族群','industry']];
   kinds.forEach(function(kd){
     var gs=D.groups.filter(function(g){return kd[1].indexOf(g.kind)>=0});
+    if(kd[1]==='industry')gs.sort(function(a,b){return (avg(stocksOf(b).map(function(s){return s.pct}))||-99)-(avg(stocksOf(a).map(function(s){return s.pct}))||-99)});
     if(!gs.length)return;
-    h+='<div class="sec-h"><h2>'+kd[0]+'</h2><small>'+gs.length+' 組・點進去看每一檔</small></div><div class="gc-wrap">';
-    gs.forEach(function(g){
+    h+='<div class="sec-h"><h2>'+kd[0]+'</h2><small>'+(kd[1]==='industry'?'依今日平均漲跌排強弱':gs.length+' 組')+'・點進去看每一檔</small></div><div class="gc-wrap">';
+    var txp=((D.market||{}).TAIEX||{}).pct;
+    gs.forEach(function(g,gi){
       var ss=stocksOf(g), a=avg(ss.map(function(s){return s.pct}));
       var ups=ss.filter(function(s){return s.pct>0}).length, dns=ss.filter(function(s){return s.pct<0}).length;
       var on20=ss.filter(function(s){return s.up20===true}).length, has20=ss.some(function(s){return typeof s.up20==='boolean'});
       var tiles=ss.slice().sort(function(x,y){return (y.pct||-99)-(x.pct||-99)}).map(function(s){
         return '<div class="tile" style="'+(heat(s.pct,6)||'background:#f1f2f4')+'"><div class="t-n">'+esc(s.name)+'</div><div class="t-p">'+(pct(s.pct,1)||'—')+'</div></div>'}).join('');
       h+='<a class="gc" style="--c:'+esc(g.color)+'" href="#g='+encodeURIComponent(g.id)+'" id="g-'+esc(g.id)+'">'+
-        '<div class="gc-h"><span class="gc-name">'+esc(g.name)+'</span><span class="gc-n">'+ss.length+' 檔</span>'+
+        '<div class="gc-h">'+(kd[1]==='industry'?'<span class="gc-rk">'+(gi+1)+'</span>':'')+'<span class="gc-name">'+esc(g.name)+'</span><span class="gc-n">'+ss.length+' 檔</span>'+
         '<span class="gc-avg"><b class="'+cls(a)+'">'+(pct(a,2)||'—')+'</b><small>平均漲跌</small></span></div>'+
         '<div class="gc-meta"><span>漲 <b class="up">'+ups+'</b>　跌 <b class="dn">'+dns+'</b></span>'+
-        (has20?'<span>站上月線 <b>'+on20+'</b>/'+ss.length+'</span>':'')+'</div>'+
+        (has20?'<span>站上月線 <b>'+on20+'</b>/'+ss.length+'</span>':'')+(isNum(a)&&isNum(txp)?'<span>比大盤 <b class="'+cls(a-txp)+'">'+pct(a-txp,2)+'</b></span>':'')+'</div>'+
         '<div class="gc-tiles">'+tiles+'</div><span class="gc-go">看全部指標 ›</span></a>';
     });
     h+='</div>';
@@ -120,11 +123,21 @@ function overview(){
   return h;
 }
 
-function groupPage(g,fk){
+var SORTS={
+  def:{n:'預設',f:function(){return 0}},
+  pct:{n:'漲跌',f:function(a,b){return (isNum(b.pct)?b.pct:-1e9)-(isNum(a.pct)?a.pct:-1e9)}},
+  ma:{n:'均線',f:function(a,b){function k(s){return (s.up20?1:0)+(s.up60?1:0)+(s.up240?1:0)}return k(b)-k(a)||((b.pct||0)-(a.pct||0))}},
+  high:{n:'近高點',f:function(a,b){return (isNum(b.offHigh)?b.offHigh:-1e9)-(isNum(a.offHigh)?a.offHigh:-1e9)}},
+  vr:{n:'量比',f:function(a,b){return (isNum(b.vr)?b.vr:-1)-(isNum(a.vr)?a.vr:-1)}}
+};
+function groupPage(g,fk,sk){
   var ss=stocksOf(g), fs=facetsFor(g);
   if(fs.indexOf(fk)<0)fk=fs[0];
   var wide=WIDE(), show=wide?fs:[fk];
   var h='<button class="gp-back" onclick="location.hash=\'\'">‹ 回族群總表</button>';
+  var ga=avg(ss.map(function(s){return s.pct})), tx=(D.market||{}).TAIEX||{};
+  h+='<div class="gp-sum"><span>平均 <b class="'+cls(ga)+'">'+(pct(ga,2)||'—')+'</b></span><span>比大盤 <b class="'+cls(ga-tx.pct)+'">'+(isNum(ga)&&isNum(tx.pct)?pct(ga-tx.pct,2):'—')+'</b></span><span>站上月線 <b>'+ss.filter(function(s){return s.up20===true}).length+'</b>/'+ss.length+'</span></div>';
+  h+='<div class="gp-sort">排序：'+Object.keys(SORTS).map(function(k){return '<button data-s="'+k+'" class="'+(k===sk?'on':'')+'">'+SORTS[k].n+'</button>'}).join('')+'</div>';
   if(!wide)h+='<div class="gp-tabs" role="tablist">'+fs.map(function(k){var f=FACETS[k];return '<button class="gp-tab'+(k===fk?' on':'')+'" data-f="'+k+'" role="tab">'+(f.star?'<span class="star">★</span>':'')+esc(f.name)+'</button>'}).join('')+'</div>';
   var cols=[], grpRow='';
   show.forEach(function(k){var f=FACETS[k];var cs=f.cols.filter(function(c){return !(wide&&c==='today'&&cols.indexOf('today')>=0)});
@@ -132,9 +145,11 @@ function groupPage(g,fk){
   var nameW=wide?12:30, tot=cols.reduce(function(a,c){return a+COLS[c].w},0);
   var colg='<colgroup><col style="width:'+nameW+'%">'+cols.map(function(c){return '<col style="width:'+((100-nameW)*COLS[c].w/tot).toFixed(2)+'%">'}).join('')+'</colgroup>';
   h+='<div class="tw"><table class="tbl">'+colg+'<thead><tr class="grp"><th style="background:#fff;border:0"></th>'+grpRow+'</tr><tr><th style="text-align:left;padding-left:14px">公司</th>'+
-    cols.map(function(c){return '<th>'+esc(COLS[c].h)+'<small>'+esc(COLS[c].sub)+'</small></th>'}).join('')+'</tr></thead><tbody>';
+    cols.map(function(c){return '<th>'+esc(COLS[c].h)+'<small>'+esc(COLS[c].subf?COLS[c].subf(ss):COLS[c].sub)+'</small></th>'}).join('')+'</tr></thead><tbody>';
+  var so=SORTS[sk]||SORTS.def;ss=ss.slice().sort(so.f);
   ss.forEach(function(s){
-    h+='<tr><td class="nm" style="--c:'+esc(g.color)+'"><b>'+esc(s.name)+'</b><small>'+esc(s.code)+(s.market?'<span class="mkt">'+esc(s.market==='上櫃'?'櫃':'市')+'</span>':'')+'</small></td>'+
+    var pt=(s.picks||[])[0];
+    h+='<tr class="row" data-code="'+esc(s.code)+'"><td class="nm" style="--c:'+esc(g.color)+'"><b>'+esc(s.name)+'</b><small>'+esc(s.code)+(s.market?'<span class="mkt">'+esc(s.market==='上櫃'?'櫃':'市')+'</span>':'')+'</small>'+(pt&&!wide?'<span class="ptag">'+esc(pt.pattern.replace(/（.*?）/g,''))+'</span>':'')+'</td>'+
       cols.map(function(c){var r=COLS[c].td(s,ss)||{};return '<td'+(r.cls?' class="'+r.cls+'"':'')+(r.style?' style="'+r.style+'"':'')+'>'+(r.html==null?NA():r.html)+'</td>'}).join('')+'</tr>';
   });
   var tx=(D.market||{}).TAIEX;
@@ -146,6 +161,41 @@ function groupPage(g,fk){
   return h;
 }
 
+function bigChart(s){
+  var a=s.spark;if(!a||a.length<2)return '';
+  var w=360,h=180,pl=8,pr=52,pt=26,pb=18,lv=[a].concat([]),all=a.slice();
+  [['ma20','月線','#e08a1e'],['ma60','季線','#3b6fd8'],['ma240','年線','#7a4fc9']].forEach(function(m){if(isNum(s[m[0]]))all.push(s[m[0]])});
+  var mn=Math.min.apply(null,all),mx=Math.max.apply(null,all),r=mx-mn||1;
+  function y(v){return (pt+(mx-v)/r*(h-pt-pb)).toFixed(1)}
+  function x(i){return (pl+i*(w-pl-pr)/(a.length-1)).toFixed(1)}
+  var up=a[a.length-1]>=a[0],col=up?'#d63a3a':'#16924f';
+  var line=a.map(function(v,i){return x(i)+','+y(v)}).join(' ');
+  var g='<svg viewBox="0 0 '+w+' '+h+'" class="big" aria-label="近一年週收盤與均線">';
+  g+='<polygon points="'+pl+','+(h-pb)+' '+line+' '+x(a.length-1)+','+(h-pb)+'" fill="'+(up?'rgba(214,58,58,.10)':'rgba(22,146,79,.10)')+'"/>';
+  var ms=[['ma20','月線','#e08a1e'],['ma60','季線','#3b6fd8'],['ma240','年線','#7a4fc9']].filter(function(m){return isNum(s[m[0]])}).map(function(m){return {k:m,yy:+y(s[m[0]])}}).sort(function(a,b){return a.yy-b.yy});
+  for(var i=1;i<ms.length;i++)ms[i].ly=Math.max(ms[i].yy,(ms[i-1].ly||ms[i-1].yy)+14);
+  ms.forEach(function(o){var m=o.k;g+='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+o.yy+'" y2="'+o.yy+'" stroke="'+m[2]+'" stroke-dasharray="4 3" stroke-width="1.4"/><text x="'+(w-pr+4)+'" y="'+((o.ly||o.yy)+4)+'" fill="'+m[2]+'" font-size="12" font-weight="700">'+m[1]+'</text>'});
+  g+='<polyline points="'+line+'" fill="none" stroke="'+col+'" stroke-width="2.4" stroke-linejoin="round"/>';
+  var hi=Math.max.apply(null,a),hiI=a.indexOf(hi);
+  g+='<circle cx="'+x(hiI)+'" cy="'+y(hi)+'" r="3.5" fill="#111"/><text x="'+x(hiI)+'" y="'+(+y(hi)-5)+'" text-anchor="middle" font-size="11" fill="#111">一年高 '+price(hi)+'</text>';
+  g+='<text x="'+pl+'" y="'+(h-3)+'" font-size="11" fill="#7b8494">一年前</text><text x="'+(w-pr)+'" y="'+(h-3)+'" text-anchor="end" font-size="11" fill="#7b8494">本週</text></svg>';
+  return g;
+}
+function kv(label,val,style,note){return '<div class="kv"'+(style?' style="'+style+'"':'')+'><span>'+esc(label)+'</span><b>'+(val==null?'—':val)+'</b>'+(note?'<small>'+esc(note)+'</small>':'')+'</div>'}
+function detail(s,g){
+  var back=g?'g='+encodeURIComponent(g.id):'';
+  var h='<button class="gp-back" onclick="location.hash=\''+back+'\'">‹ 回'+(g?esc(g.name):'總表')+'</button>';
+  h+='<section class="dt"><div class="dt-top"><div><div class="dt-px">'+(price(s.close)||'—')+'</div><div class="mk-chg '+cls(s.pct)+'">'+(pct(s.pct,2)||'')+(s.pctNote?'<small class="dt-note">'+esc(s.pctNote)+'</small>':'')+'</div></div>'+maTri(s)+'</div>'+bigChart(s)+'</section>';
+  (s.picks||[]).forEach(function(p){h+='<div class="dt-pick"><span class="tag long">'+esc(p.src)+'・'+esc(p.board)+(isNum(p.rank)?' 第'+p.rank+'名':'')+'</span> '+esc(p.pattern)+'　突破 '+(price(p.trigger)||'—')+'／失效 '+(price(p.stop)||'—')+'</div>'});
+  if(s.short)h+='<div class="dt-pick"><span class="tag short">空頭&狂飆 總分 '+esc(s.short.score)+'</span> '+esc(s.short.tech)+'</div>';
+  h+='<h3 class="dt-h">★ 技術面</h3><div class="kvs">'+kv('今年以來',pct(s.ytd),heat(s.ytd,120))+kv('距一年高點',pct(s.offHigh),heat(s.offHigh,70))+kv('近 20 日',pct(s.r20),heat(s.r20,25))+kv('離月線',pct(s.offMa20),heat(s.offMa20,15))+
+     kv('月線 MA20',price(s.ma20))+kv('季線 MA60',price(s.ma60))+kv('年線 MA240',price(s.ma240))+kv('量比',isNum(s.vr)?fmt(s.vr,2):null,'','今日量÷前20日均量')+'</div>';
+  h+='<h3 class="dt-h">籌碼面（近 5 日，張）</h3><div class="kvs">'+kv('外資',signInt(s.f5),heat(s.f5,Math.abs(s.f5||1)*1.6))+kv('投信',signInt(s.i5),heat(s.i5,Math.abs(s.i5||1)*1.6))+kv('自營',signInt(s.d5),heat(s.d5,Math.abs(s.d5||1)*1.6))+kv('融資增減',signInt(s.m5),heat(s.m5,Math.abs(s.m5||1)*1.6),'到前一交易日')+'</div>';
+  h+='<h3 class="dt-h">基本面</h3><div class="kvs">'+kv('本益比',isNum(s.pe)?fmt(s.pe,1):null,'','近四季')+kv('股價淨值比',isNum(s.pb)?fmt(s.pb,2):null)+kv('殖利率',isNum(s.dy)?fmt(s.dy,2)+'%':null)+kv('市值',isNum(s.mcap)?(s.mcap>=10000?fmt(s.mcap/10000,2)+'兆':fmt(s.mcap,0)+'億'):null)+
+     kv('月營收年增',pct(s.revYoY),heat(s.revYoY,100),s.revMonth?s.revMonth.slice(0,4)+'/'+s.revMonth.slice(4):'')+kv('累計營收年增',pct(s.revCumYoY),heat(s.revCumYoY,100))+kv('毛利率',isNum(s.gm)?fmt(s.gm,1)+'%':null,'','今年前三季')+kv('營益率',isNum(s.om)?fmt(s.om,1)+'%':null,'','今年前三季')+
+     kv('今年累計 EPS',isNum(s.eps)?fmt(s.eps,2):null)+kv('EPS 年增',pct(s.epsYoY),heat(s.epsYoY,150),'累計同期')+'</div>';
+  return h;
+}
 function legend(){
   return '<span class="lg"><i style="background:rgba(214,58,58,.7)"></i>紅＝增</span><span class="lg"><i style="background:rgba(22,146,79,.7)"></i>綠＝減，越深越多</span>'+
     '<span class="lg"><i style="background:rgba(120,140,180,.45)"></i>灰藍＝數字高低</span><span class="lg"><b class="up">▲</b>在均線上 <b class="dn">▼</b>線下（月20・季60・年240日）</span>';
@@ -157,12 +207,20 @@ function render(){
   var g=gid&&D.groups.filter(function(x){return x.id===gid})[0];
   $('bd-date').textContent=D.date.slice(5).replace('-','/')+' 收盤';
   $('bd-pills').innerHTML='<a class="bd-pill'+(g?'':' on')+'" href="#">總表</a>'+D.groups.map(function(x){return '<a class="bd-pill'+(g&&g.id===x.id?' on':'')+'" href="#g='+encodeURIComponent(x.id)+'">'+esc(x.name)+'</a>'}).join('');
-  if(g){
+  var sc=q.get('c'), st=sc&&D.stocks[sc];
+  if(st){
+    $('bd-title').textContent=st.name+' '+st.code;
+    $('bd-sub').textContent=(g?g.name+'・':'')+'技術面、籌碼面、基本面';
+    $('bd-main').innerHTML=detail(st,g);
+    W.scrollTo(0,0);
+  }else if(g){
     var ss=stocksOf(g);
     $('bd-title').textContent=g.name+'：'+ss.length+' 檔';
     $('bd-sub').textContent=g.kind==='long'?'多頭雙榜＋搜股2・技術面、籌碼面、基本面':g.kind==='short'?'空頭候選・技術面、籌碼面、基本面':'技術面、籌碼面、基本面一頁看完';
-    $('bd-main').innerHTML=groupPage(g,fk);
-    Array.prototype.forEach.call(document.querySelectorAll('.gp-tab'),function(b){b.onclick=function(){location.hash='g='+encodeURIComponent(g.id)+'&f='+b.getAttribute('data-f')}});
+    $('bd-main').innerHTML=groupPage(g,fk,q.get('s')||'def');
+    Array.prototype.forEach.call(document.querySelectorAll('.gp-sort button'),function(b){b.onclick=function(){var p=new URLSearchParams(location.hash.slice(1));p.set('s',b.getAttribute('data-s'));location.hash=p.toString()}});
+    Array.prototype.forEach.call(document.querySelectorAll('tr.row'),function(r){r.onclick=function(){var p=new URLSearchParams(location.hash.slice(1));p.set('c',r.getAttribute('data-code'));location.hash=p.toString()}});
+    Array.prototype.forEach.call(document.querySelectorAll('.gp-tab'),function(b){b.onclick=function(){var p=new URLSearchParams(location.hash.slice(1));p.set('f',b.getAttribute('data-f'));location.hash=p.toString()}});
   }else{
     $('bd-title').textContent='族群總表';
     $('bd-sub').textContent='點族群看每一檔的技術面、籌碼面、基本面';
