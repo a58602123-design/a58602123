@@ -6,7 +6,7 @@ var WIDE=function(){return W.innerWidth>=900};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function isNum(v){return typeof v==='number'&&isFinite(v)}
 function fmt(v,d){if(!isNum(v))return null;return v.toLocaleString('zh-TW',{minimumFractionDigits:d,maximumFractionDigits:d})}
-function pct(v,d){if(!isNum(v))return null;var a=Math.abs(v);if(d==null)d=a>=100?0:(a>=10?0:1);return (v>0?'+':v<0?'−':'')+fmt(a,d)+'%'}
+function pct(v,d){if(!isNum(v))return null;var a=Math.abs(v);if(a>=1000)return v>0?'>+999%':'<−999%';if(d==null)d=a>=100?0:(a>=10?0:1);return (v>0?'+':v<0?'−':'')+fmt(a,d)+'%'}
 function signInt(v){if(!isNum(v))return null;return (v>0?'+':v<0?'−':'')+fmt(Math.abs(Math.round(v)),0)}
 function price(v){if(!isNum(v))return null;if(v>=10000)return fmt(v,0);if(Math.abs(v-Math.round(v))<1e-9)return fmt(v,0);return fmt(v,v>=100?1:2)}
 function cls(v){return !isNum(v)||v===0?'flat':(v>0?'up':'dn')}
@@ -15,9 +15,9 @@ function NA(){return '<span class="na">—</span>'}
 // 紅增綠減，越深越多（scale＝到最深的幅度）
 function heat(v,scale){
   if(!isNum(v)||v===0)return '';
-  var t=Math.min(Math.abs(v)/scale,1), a=(0.12+0.68*t).toFixed(2);
+  var t=Math.min(Math.abs(v)/scale,1), a=(0.10+0.45*t).toFixed(2);
   var c=v>0?'214,58,58':'22,146,79';
-  return 'background:rgba('+c+','+a+');color:'+(t>0.55?'#fff':(v>0?'#b12a2a':'#0f6e3a'));
+  return 'background:rgba('+c+','+a+');color:'+(v>0?'#9b1c1c':'#166534');
 }
 // 灰藍＝數字高低（本益比、毛利率）
 function blue(v,lo,hi){
@@ -47,7 +47,7 @@ function maTri(s){
 /* ---------- 欄位定義：技術面放最重 ---------- */
 function rangeOf(list,key){var v=list.map(function(s){return s[key]}).filter(isNum);return v.length?[Math.min.apply(null,v),Math.max.apply(null,v)]:[0,1]}
 var COLS={
-  today:{h:'今日',sub:'收盤・漲跌',w:22,td:function(s){var p=s.pct;return {html:'<div class="cell2"><b>'+(price(s.close)||'—')+'</b><span class="'+cls(p)+'">'+(pct(p,2)||'—')+'</span></div>',style:heat(p,6),cls:isNum(p)&&Math.abs(p)/6>0.55?'strong':''}}},
+  today:{h:'今日',sub:'收盤・漲跌',w:22,td:function(s){var p=s.pct;return {html:'<div class="cell2"><b>'+(price(s.close)||'—')+'</b><span class="'+cls(p)+'">'+(pct(p,2)||'—')+'</span></div>',style:heat(p,6),cls:''}}},
   spark:{h:'近一年',sub:'週收盤',w:26,td:function(s){return {html:spark(s.spark)}}},
   ma:{h:'均線',sub:'在線上▲ 線下▼',w:17,td:function(s){return {html:maTri(s)}}},
   vr:{h:'量比',sub:'今日÷20日',w:14,td:function(s){var v=s.vr;return {html:isNum(v)?fmt(v,2):NA(),style:isNum(v)&&v>=1.5?'background:rgba(214,58,58,.14);color:#b12a2a':''}}},
@@ -62,7 +62,7 @@ var COLS={
   pe:{h:'本益比',sub:'近四季',w:18,td:function(s,g){var r=rangeOf(g,'pe');return {html:isNum(s.pe)&&s.pe>0?(s.pe>200?'>200':fmt(s.pe,1)):NA(),style:isNum(s.pe)&&s.pe>0?blue(Math.min(s.pe,80),Math.min(r[0],80),Math.min(r[1],80)):''}}},
   rev:{h:'月營收',sub:'年增',w:20,subf:function(g){var m=(g.filter(function(x){return x.revMonth})[0]||{}).revMonth;return m?(+m.slice(4))+'月年增':'年增'},td:function(s){return {html:pct(s.revYoY)||NA(),style:heat(s.revYoY,100)}}},
   gm:{h:'毛利率',sub:'今年前三季',w:18,td:function(s,g){var r=rangeOf(g,'gm');return {html:isNum(s.gm)?fmt(s.gm,s.gm>=10?0:1)+'%':NA(),style:blue(s.gm,r[0],r[1])}}},
-  eps:{h:'今年EPS',sub:'年增',w:24,td:function(s){return {html:isNum(s.eps)?'<div class="cell2"><b>'+fmt(s.eps,2)+'</b><span class="'+cls(s.epsYoY)+'">'+(pct(s.epsYoY)||'')+'</span></div>':NA(),style:heat(s.epsYoY,150),cls:isNum(s.epsYoY)&&Math.abs(s.epsYoY)/150>0.55?'strong':''}}},
+  eps:{h:'今年EPS',sub:'年增',w:24,td:function(s){return {html:isNum(s.eps)?'<div class="cell2"><b>'+fmt(s.eps,2)+'</b><span class="'+cls(s.epsYoY)+'">'+(pct(s.epsYoY)||'')+'</span></div>':NA(),style:heat(s.epsYoY,150),cls:''}}},
   pick:{h:'名單',sub:'榜別・型態',w:34,td:function(s){var ps=s.picks||[];return {html:ps.map(function(p){return '<span class="tag long">'+esc(p.src==='搜股2'?'搜股2':'雙榜')+'・'+esc(p.board)+'</span><span class="tag">'+esc(p.pattern)+'</span>'}).join('')||NA(),cls:'txt'}}},
   trig:{h:'突破價',sub:'失效價',w:20,td:function(s){var p=(s.picks||[])[0]||{};return {html:'<div class="cell2"><b>'+(price(p.trigger)||'—')+'</b><span class="dn">'+(price(p.stop)||'—')+'</span></div>'}}},
   sscore:{h:'空頭分',sub:'越負越空',w:16,td:function(s){var v=(s.short||{}).score;return {html:isNum(v)?(v>0?'+':'')+v:NA(),style:heat(v,3)}}},
