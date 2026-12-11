@@ -166,3 +166,16 @@ tr.row:active td{filter:brightness(.95)}
 .bd-md{flex:1;border:0;background:transparent;color:#c9ced8;font-size:17px;font-weight:700;padding:8px 4px;border-radius:8px;cursor:pointer}
 .bd-md.on{background:#fff;color:#14171c}
 .bd-main>.lv{margin:0 0 10px}
+
+/* 處置徽章、技術訊號（12/11） */
+.bdg{display:inline-block;font-style:normal;font-size:12px;font-weight:800;line-height:1;padding:3px 4px;border-radius:4px;margin-right:3px;vertical-align:2px;color:#fff}
+.b-a{background:#d9822b}.b-c{background:#b91c1c}.b-w{background:#7a4fc9}.b-f{background:#1f6feb}
+.sigs{margin-top:2px;white-space:normal}
+.sig{display:inline-block;font-size:12px;font-weight:700;padding:1px 5px;border-radius:4px;margin:1px 2px 0 0}
+.sg-up{color:#b91c1c}.sg-dn{color:#15803d}.sg-vol{color:#8a4b0f}
+.sig.sg-up{background:#fde2e2}.sig.sg-dn{background:#dcf3e5}.sig.sg-vol{background:#fdebd3}
+.gc-sig{margin:0 12px 6px;font-size:15px;color:var(--ink2);line-height:1.5}
+.dt-ev{margin:8px 0;padding:8px 10px;border-radius:8px;background:#fff;font-size:17px;font-weight:600}
+.ev-處{background:#fde2e2}.ev-注{background:#fdebd3}.ev-候{background:#efe7fb}.ev-f{background:#e3edfd}
+.mk-br{font-size:16px;font-weight:700;margin-top:4px}.mk-br small{display:block;font-size:13px;font-weight:600;color:var(--mute)}
+.gp-tabs{overflow-x:auto;scrollbar-width:none}.gp-tabs::-webkit-scrollbar{display:none}

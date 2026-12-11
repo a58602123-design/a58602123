@@ -145,7 +145,10 @@ def main(src, ymd):
          'ytd': '今年以來%', 'offHigh': '距一年高點%', 'r20': '近20日漲幅%', 'f5': '外資5日', 'i5': '投信5日', 'd5': '自營5日',
          'm5': '融資5日增減', 'pe': '本益比', 'pb': '股價淨值比', 'dy': '殖利率%', 'revYoY': '月營收年增%', 'revCumYoY': '累計營收年增%',
          'gm': '毛利率%', 'om': '營益率%', 'eps': '今年累計EPS', 'epsYoY': 'EPS年增%', 'mcap': '市值',
-         'gmLY': '去年同期毛利率', 'omLY': '去年同期營益率', 'eps4q': '近四季EPS', 'pe5y': '近五年本益比中位數'}
+         'gmLY': '去年同期毛利率', 'omLY': '去年同期營益率', 'eps4q': '近四季EPS', 'pe5y': '近五年本益比中位數',
+         'turn': '週轉率', 'tv': '成交值', 'dt': '當沖率', 'fT': '外資今日', 'iT': '投信今日', 'dT': '自營今日',
+         'hi20': '近20日最高收盤', 'lo20': '近20日最低收盤', 'adv': '上漲家數', 'dec': '下跌家數', 'lu': '漲停家數', 'ld': '跌停家數'}
+    TXT = {'disp': '注意處置', 'dispEnd': '處置迄日', 'conf': '法說會日期'}
     def pick(row, label):
         for k in row:
             if k.startswith(label): return row[k]
@@ -158,6 +161,11 @@ def main(src, ymd):
             if v is not None and (tgt.get(key) is None or key not in ('close', 'pct') or (key == 'pct' and tgt.get('pctNote'))):
                 tgt[key] = v
                 if key == 'pct' and tgt.get('pctNote'): tgt['pctNote'] = '除權息日，漲跌照官方參考價計算'
+        for key, label in TXT.items():
+            v = (pick(row, label) or '').strip()
+            if key == 'disp' and v not in ('注', '處', '候'): v = ''
+            if key in ('dispEnd', 'conf') and not re.match(r'^\d{4}-\d{2}-\d{2}$', v): v = ''
+            if v: tgt[key] = v
         rm = pick(row, '營收月份')
         if rm: tgt['revMonth'] = rm
         wk = pick(row, '近一年週收盤')
