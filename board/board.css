@@ -162,3 +162,7 @@ tr.row:active td{filter:brightness(.95)}
 /* 盤中即時說明 */
 .lv{margin:10px 0 0;padding:8px 10px;border-radius:8px;background:#fff7e0;color:#5c4400;font-size:15px;line-height:1.45}
 .lv b{color:#b45309;margin-right:4px}
+.bd-mode{display:flex;gap:0;margin:12px 0 0;background:#2a2f38;border-radius:10px;padding:3px}
+.bd-md{flex:1;border:0;background:transparent;color:#c9ced8;font-size:17px;font-weight:700;padding:8px 4px;border-radius:8px;cursor:pointer}
+.bd-md.on{background:#fff;color:#14171c}
+.bd-main>.lv{margin:0 0 10px}
