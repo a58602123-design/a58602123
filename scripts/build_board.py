@@ -52,7 +52,7 @@ def main(src, ymd):
     sg2 = rd(os.path.join(src, '搜股2.csv'))
     short = rd(os.path.join(src, '空頭.csv')) or short_from_md(os.path.join(src, '空頭分析.md'))
     ind = {r['代號']: r for r in rd(os.path.join(src, '看板指標.csv')) if r.get('代號')}
-    news_rows = rd(os.path.join(src, '看板消息.csv'))
+    news_rows = rd(os.path.join(src, '看板消息.csv')) + rd(os.path.join(src, '看板新聞.csv'))
 
     stocks, groups, order = {}, {}, []
     market = {}

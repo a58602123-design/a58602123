@@ -50,11 +50,12 @@ var GRADE_FG={'2':'#7f1414','1':'#9b1c1c','0':'#3d4450','-1':'#166534','-2':'#0b
 function gcell(main,lv,word){if(main==null)return {html:NA()};return {html:'<div class="cell2 gd"><b>'+main+'</b><span>'+esc(word||'')+'</span></div>',style:'background:'+GRADE_BG[lv]+';color:'+GRADE_FG[lv]}}
 function median(a){a=a.filter(isNum).sort(function(x,y){return x-y});if(!a.length)return null;var m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2}
 var GR={
-  growth:function(v){if(!isNum(v))return null;return v>=50?[2,'大增']:v>=15?[1,'成長']:v>-5?[0,'持平']:v>-20?[-1,'衰退']:[-2,'大減']},
-  pe:function(s,g){if(!isNum(s.pe)||s.pe<=0)return isNum(s.eps)&&s.eps<0?[-2,'虧損']:null;var m=median(g.map(function(x){return x.pe>0?x.pe:null}));if(!m)return [0,''];var r=s.pe/m;
-    return r<0.7?[2,'便宜']:r<0.9?[1,'略便宜']:r<=1.1?[0,'中等']:r<=1.4?[-1,'略貴']:[-2,'偏貴']},
+  /* 門檻 12/11 定案：參考 GPT、Gemini 建議後由 Claude 決定（都屬實務門檻，非公認標準） */
+  growth:function(v){if(!isNum(v))return null;return v>=30?[2,'大增']:v>=10?[1,'成長']:v>-10?[0,'持平']:v>-30?[-1,'衰退']:[-2,'大減']},
+  pe:function(s,g){if(!isNum(s.pe)||s.pe<=0)return isNum(s.eps)&&s.eps<0?[-2,'虧損']:null;var v=g.map(function(x){return x.pe>0?x.pe:null}).filter(isNum);if(v.length<5)return [0,'樣本少'];var r=s.pe/median(v);
+    return r<=0.75?[2,'便宜']:r<=0.9?[1,'略便宜']:r<=1.1?[0,'中等']:r<=1.35?[-1,'略貴']:[-2,'偏貴']},
   gm:function(s,g){if(!isNum(s.gm))return null;if(isNum(s.gmLY)){var d=s.gm-s.gmLY;return [d>=3?2:d>=1?1:d>-1?0:d>-3?-1:-2,(d>=0?'+':'−')+fmt(Math.abs(d),1)+'點']}
-    var m=median(g.map(function(x){return x.gm}));if(!isNum(m))return [0,''];var d2=s.gm-m;return [d2>=10?2:d2>=3?1:d2>-3?0:d2>-10?-1:-2,d2>=3?'偏高':d2>-3?'中等':'偏低']}
+    var v=g.map(function(x){return x.gm}).filter(isNum);if(v.length<5)return [0,''];var d2=s.gm-median(v);return [d2>=10?2:d2>=3?1:d2>-3?0:d2>-10?-1:-2,d2>=3?'偏高':d2>-3?'中等':'偏低']}
 };
 /* ---------- 欄位定義：技術面放最重 ---------- */
 function rangeOf(list,key){var v=list.map(function(s){return s[key]}).filter(isNum);return v.length?[Math.min.apply(null,v),Math.max.apply(null,v)]:[0,1]}
@@ -245,7 +246,7 @@ function render(){
     $('bd-sub').textContent='點族群看每一檔的技術面、籌碼面、基本面';
     $('bd-main').innerHTML=overview();
   }
-  $('bd-legend').innerHTML=legend()+(g&&(q.get('f')==='fund'||WIDE())?'<span class="lg lgw">基本面另計：<i style="background:'+GRADE_BG[2]+'"></i>好　<i style="background:'+GRADE_BG[-2]+'"></i>差。本益比和同族群中位數比，毛利率和去年同期比（沒有去年資料時和同族群比），營收、EPS 看年增。</span>':'');
+  $('bd-legend').innerHTML=legend()+(g&&(q.get('f')==='fund'||WIDE())?'<span class="lg lgw">基本面另計：<i style="background:'+GRADE_BG[2]+'"></i>好　<i style="background:'+GRADE_BG[-2]+'"></i>差。本益比和同族群中位數比，毛利率和去年同期比，營收、EPS 看年增（±10% 內算持平，30% 以上顏色最深）。</span>':'');
   $('bd-src').innerHTML='<b>資料來源</b>（'+esc(D.date)+'，網頁更新 '+esc(D.built)+'）：'+D.sources.map(function(s){return esc(s.name)+'＝'+esc(s.from)}).join('；')+'。<br>櫃＝上櫃、市＝上市。';
   if(g)W.scrollTo(0,0);
 }
