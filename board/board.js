@@ -68,25 +68,41 @@ function signals(s){var o=[],c=s.close,pv=isNum(c)&&isNum(s.chg)?c-s.chg:null;
   if(isNum(s.hi20)&&isNum(c)&&c>s.hi20)o.push(['up','20日新高']);if(isNum(s.lo20)&&isNum(c)&&c<s.lo20)o.push(['dn','20日新低']);
   if(isNum(s.vr)&&s.vr>=2)o.push(['vol','量增'+fmt(s.vr,1)+'倍']);return o}
 function sigTags(s){return signals(s).map(function(x){return '<span class="sig sg-'+x[0]+'">'+esc(x[1])+'</span>'}).join('')}
+/* ---------- 判斷標準（顏色管理，12/11）：漲跌用底色紅綠；超標另用「外框＋小標籤」，不和紅漲綠跌混淆 ---------- */
+var RULES={
+  turn:{n:'週轉率',lv:[['正常','未滿 5%'],['偏高','5%～10%'],['過熱','10% 以上']],f:function(s){var v=s.turn;return !isNum(v)?0:v>=10?2:v>=5?1:0},src:'官方：證交所注意股標準，當日週轉率 10% 以上（第 4、10 款）、5% 以上（第 6 款）'},
+  dt:{n:'當沖率',lv:[['正常','未滿 40%'],['偏高','40%～60%'],['過熱','超過 60%']],f:function(s){var v=s.dt;return !isNum(v)?0:v>60?2:v>=40?1:0},src:'官方：證交所注意股第 13 款，當沖占成交量超過 60%；40% 是推論'},
+  vr:{n:'量比',lv:[['正常','未滿 2 倍'],['偏高','2～5 倍'],['過熱','5 倍以上']],f:function(s){var v=s.vr;return !isNum(v)?0:v>=5?2:v>=2?1:0},src:'官方：證交所注意股第 3、9 款，成交量達 60 日均量 5 倍（看板量比是對 20 日均量，屬近似）；2 倍是推論'},
+  offma:{n:'離月線',lv:[['正常','±10% 內'],['偏高','+10%～+20%（低於 −10% 標偏低）'],['過熱','+20% 以上（低於 −20% 標超跌）']],f:function(s){var v=s.offMa20;return !isNum(v)?0:v>=20?2:v>=10?1:v<=-20?-2:v<=-10?-1:0},src:'推論：常見月線乖離經驗值，官方沒有乖離標準'},
+  r20:{n:'近 20 日漲跌',lv:[['正常','未滿 +30%'],['偏高','+30%～+50%'],['過熱','+50% 以上']],f:function(s){var v=s.r20;return !isNum(v)?0:v>=50?2:v>=30?1:0},src:'推論：官方注意股看 6 日累積漲 25%（第 1 款）、30 日漲 100%（第 2 款），20 日門檻取中間'},
+  ytd:{n:'今年以來',lv:[['正常','未滿 +100%'],['偏高','+100%～+200%'],['過熱','+200% 以上']],f:function(s){var v=s.ytd;return !isNum(v)?0:v>=200?2:v>=100?1:0},src:'推論：官方第 2 款是 30 日 100%、60 日 130%、90 日 160%，全年沒有官方標準'},
+  pe:{n:'本益比',lv:[['正常','未滿 60 倍'],['—',''],['過熱','60 倍以上']],f:function(s){var v=s.pe;return isNum(v)&&v>=60?2:0},src:'官方：證交所注意股第 6 款，本益比達 60 倍以上（顏色另依同族群比較）'},
+  sell:{n:'法人 5 日賣超',lv:[['正常','賣超少於當日成交量'],['偏高','賣超達當日成交量 1 倍'],['過熱','賣超達當日成交量 2 倍']],f:null,src:'推論：用當日成交量當尺，官方沒有法人賣超標準'}
+};
+function sellLv(v,s){if(!isNum(v)||v>=0||!isNum(s.vol)||s.vol<=0)return 0;var r=-v/s.vol;return r>=2?2:r>=1?1:0}
+var ALW={'2':'過熱','1':'偏高','-1':'偏低','-2':'超跌'};
+function alertWrap(r,lv,word){if(!lv)return r;r=r||{};r.cls=(r.cls?r.cls+' ':'')+'al al'+(lv>0?lv:'n'+(-lv));r.html=(r.html==null?NA():r.html)+'<em class="alw">'+(word||ALW[lv])+'</em>';return r}
+function infoBtn(k){return RULES[k]?'<button class="ib" data-k="'+k+'" aria-label="判斷標準">ⓘ</button>':''}
+function ruleHtml(k){var r=RULES[k];return '<b>'+esc(r.n)+'</b><ul>'+r.lv.filter(function(x){return x[1]}).map(function(x,i){return '<li><i class="lvl l'+i+'">'+esc(x[0])+'</i>'+esc(x[1])+'</li>'}).join('')+'</ul><small>'+esc(r.src)+'</small>'}
 /* ---------- 欄位定義：技術面放最重 ---------- */
 function rangeOf(list,key){var v=list.map(function(s){return s[key]}).filter(isNum);return v.length?[Math.min.apply(null,v),Math.max.apply(null,v)]:[0,1]}
 var COLS={
   today:{h:'今日',sub:'收盤・漲跌',w:22,td:function(s){var p=s.pct;return {html:'<div class="cell2"><b>'+(price(s.close)||'—')+'</b><span class="'+cls(p)+'">'+(pct(p,2)||'—')+'</span></div>',style:heat(p,6),cls:''}}},
   spark:{h:'近一年',sub:'週收盤',w:26,td:function(s){return {html:spark(s.spark)}}},
   ma:{h:'均線',sub:'在線上▲ 線下▼',w:17,td:function(s){return {html:maTri(s)}}},
-  vr:{h:'量比',sub:'今日÷20日',w:14,td:function(s){var v=s.vr;return {html:isNum(v)?fmt(v,2):NA(),style:isNum(v)&&v>=1.5?'background:rgba(214,58,58,.14);color:#b12a2a':''}}},
-  ytd:{h:'今年',sub:'以來',w:20,td:function(s){return {html:pct(s.ytd)||NA(),style:heat(s.ytd,120)}}},
-  off:{h:'距一年',sub:'高點',w:20,td:function(s){return {html:pct(s.offHigh)||NA(),style:heat(s.offHigh,70)}}},
-  r20:{h:'近20日',sub:'漲跌',w:20,td:function(s){return {html:pct(s.r20)||NA(),style:heat(s.r20,25)}}},
-  offma:{h:'離月線',sub:'%',w:20,td:function(s){return {html:pct(s.offMa20)||NA(),style:heat(s.offMa20,15)}}},
-  f5:{h:'外資',sub:'5日・今日 張',w:20,td:function(s,g){return chip(s.f5,g,'f5',0,s.fT)}},
-  i5:{h:'投信',sub:'5日・今日 張',w:20,td:function(s,g){return chip(s.i5,g,'i5',0,s.iT)}},
-  d5:{h:'自營',sub:'5日・今日 張',w:20,td:function(s,g){return chip(s.d5,g,'d5',0,s.dT)}},
+  vr:{h:'量比',sub:'今日÷20日',w:14,rk:'vr',td:function(s){var v=s.vr;return alertWrap({html:isNum(v)?fmt(v,2):NA()},RULES.vr.f(s))}},
+  ytd:{h:'今年',sub:'以來',w:20,rk:'ytd',td:function(s){return alertWrap({html:pct(s.ytd,0)||NA(),style:heat(s.ytd,120)},RULES.ytd.f(s))}},
+  off:{h:'距一年',sub:'高點',w:20,td:function(s){return {html:pct(s.offHigh,0)||NA(),style:heat(s.offHigh,70)}}},
+  r20:{h:'近20日',sub:'漲跌',w:20,rk:'r20',td:function(s){return alertWrap({html:pct(s.r20,0)||NA(),style:heat(s.r20,25)},RULES.r20.f(s))}},
+  offma:{h:'離月線',sub:'%',w:20,rk:'offma',td:function(s){return alertWrap({html:pct(s.offMa20)||NA(),style:heat(s.offMa20,15)},RULES.offma.f(s))}},
+  f5:{h:'外資',sub:'5日・今日 張',w:20,rk:'sell',td:function(s,g){return alertWrap(chip(s.f5,g,'f5',0,s.fT),sellLv(s.f5,s),'賣壓')}},
+  i5:{h:'投信',sub:'5日・今日 張',w:20,rk:'sell',td:function(s,g){return alertWrap(chip(s.i5,g,'i5',0,s.iT),sellLv(s.i5,s),'賣壓')}},
+  d5:{h:'自營',sub:'5日・今日 張',w:20,rk:'sell',td:function(s,g){return alertWrap(chip(s.d5,g,'d5',0,s.dT),sellLv(s.d5,s),'賣壓')}},
   m5:{h:'融資',sub:'5日增減',w:20,td:function(s,g){return chip(s.m5,g,'m5')}},
   tv:{h:'成交值',sub:'億',w:18,td:function(s,g){if(!isNum(s.tv))return {html:NA()};var mx=Math.max.apply(null,g.map(function(x){return x.tv||0}))||1;return {html:fmt(s.tv,s.tv>=100?0:1),style:'background:rgba(59,111,216,'+(0.06+0.4*s.tv/mx).toFixed(2)+')'}}},
-  turn:{h:'週轉率',sub:'%',w:16,td:function(s){var v=s.turn;return {html:isNum(v)?fmt(v,2):NA(),style:isNum(v)&&v>=5?'background:rgba(214,58,58,.14);color:#b12a2a':''}}},
-  dt:{h:'當沖率',sub:'%',w:16,td:function(s){var v=s.dt;return {html:isNum(v)?fmt(v,0):NA(),style:isNum(v)&&v>=50?'background:rgba(217,130,43,.22);color:#8a4b0f':''}}},
-  pe:{h:'本益比',sub:'比同族群',w:22,td:function(s,g){var r=GR.pe(s,g);var v=isNum(s.pe)&&s.pe>0?(s.pe>200?'>200':fmt(s.pe,1)):(r?'—':null);return r?gcell(v,r[0],r[1]):{html:NA()}}},
+  turn:{h:'週轉率',sub:'%',w:16,rk:'turn',td:function(s){var v=s.turn;return alertWrap({html:isNum(v)?fmt(v,2):NA()},RULES.turn.f(s))}},
+  dt:{h:'當沖率',sub:'%',w:16,rk:'dt',td:function(s){var v=s.dt;return alertWrap({html:isNum(v)?fmt(v,0):NA()},RULES.dt.f(s))}},
+  pe:{h:'本益比',sub:'比同族群',w:22,rk:'pe',td:function(s,g){var r=GR.pe(s,g);var v=isNum(s.pe)&&s.pe>0?(s.pe>200?'>200':fmt(s.pe,1)):(r?'—':null);return alertWrap(r?gcell(v,r[0],r[1]):{html:NA()},RULES.pe.f(s))}},
   rev:{h:'月營收',sub:'年增',w:22,subf:function(g){var m=(g.filter(function(x){return x.revMonth})[0]||{}).revMonth;return m?(+m.slice(4))+'月年增':'年增'},td:function(s){var r=GR.growth(s.revYoY);return r?gcell(pct(s.revYoY),r[0],r[1]):{html:NA()}}},
   gm:{h:'毛利率',sub:'今年前三季',w:22,td:function(s,g){var r=GR.gm(s,g);return r?gcell(fmt(s.gm,s.gm>=10?0:1)+'%',r[0],r[1]):{html:NA()}}},
   eps:{h:'EPS',sub:'今年累計・年增',w:24,td:function(s){if(!isNum(s.eps))return {html:NA()};var r=GR.growth(s.epsYoY)||[0,''];if(s.eps<0)r=[-2,'虧損'];return gcell(fmt(s.eps,2),r[0],r[1])}},
@@ -181,10 +197,10 @@ function groupPage(g,fk,sk){
   var cols=[], grpRow='';
   show.forEach(function(k){var f=FACETS[k];var cs=f.cols.filter(function(c){return !(wide&&c==='today'&&cols.indexOf('today')>=0)});
     if(!cs.length)return;cols=cols.concat(cs);grpRow+='<th colspan="'+cs.length+'">'+esc(f.grp)+'</th>'});
-  var nameW=wide?12:30, tot=cols.reduce(function(a,c){return a+COLS[c].w},0);
+  var nameW=wide?12:(cols.length>=5?24:27), tot=cols.reduce(function(a,c){return a+COLS[c].w},0);
   var colg='<colgroup><col style="width:'+nameW+'%">'+cols.map(function(c){return '<col style="width:'+((100-nameW)*COLS[c].w/tot).toFixed(2)+'%">'}).join('')+'</colgroup>';
-  h+='<div class="tw"><table class="tbl">'+colg+'<thead><tr class="grp"><th style="background:#fff;border:0"></th>'+grpRow+'</tr><tr><th style="text-align:left;padding-left:14px">公司</th>'+
-    cols.map(function(c){return '<th>'+esc(COLS[c].h)+'<small>'+esc(COLS[c].subf?COLS[c].subf(ss):COLS[c].sub)+'</small></th>'}).join('')+'</tr></thead><tbody>';
+  h+='<div class="tw"><table class="tbl c'+Math.min(cols.length,5)+'">'+colg+'<thead><tr class="grp"><th style="background:#fff;border:0"></th>'+grpRow+'</tr><tr><th style="text-align:left;padding-left:14px">公司</th>'+
+    cols.map(function(c){return '<th>'+esc(COLS[c].h)+infoBtn(COLS[c].rk)+'<small>'+esc(COLS[c].subf?COLS[c].subf(ss):COLS[c].sub)+'</small></th>'}).join('')+'</tr></thead><tbody>';
   var so=SORTS[sk]||SORTS.def;ss=ss.slice().sort(so.f);
   ss.forEach(function(s){
     var pt=(s.picks||[])[0];
@@ -277,12 +293,15 @@ function render(){
     $('bd-main').innerHTML=overview();
   }
   $('bd-legend').innerHTML=legend()+(g&&(q.get('f')==='fund'||WIDE())?'<span class="lg lgw">基本面另計：<i style="background:'+GRADE_BG[2]+'"></i>好　<i style="background:'+GRADE_BG[-2]+'"></i>差。本益比和同族群中位數比，毛利率和去年同期比，營收、EPS 看年增（±10% 內算持平，30% 以上顏色最深）。</span>':'');
+  $('bd-std').innerHTML='<h3>判斷標準</h3><p>格子底色：紅＝漲／增、綠＝跌／減，越深越多。<b>外框加小標籤＝超標</b>：<i class="lvl l1">偏高</i>琥珀框、<i class="lvl l2">過熱</i>深紅框、<i class="lvl ln">偏低／超跌</i>藍框。「官方」是證交所公布注意股的標準，「推論」是看板自訂的經驗值。</p><div class="std">'+Object.keys(RULES).map(function(k){return '<div class="std-i">'+ruleHtml(k)+'</div>'}).join('')+'</div>';
+  Array.prototype.forEach.call(document.querySelectorAll('.ib'),function(b){b.onclick=function(e){e.stopPropagation();showRule(b.getAttribute('data-k'))}});
   $('bd-src').innerHTML='<b>資料來源</b>（'+esc(D.date)+'，網頁更新 '+esc(D.built)+'）：'+D.sources.map(function(s){return esc(s.name)+'＝'+esc(s.from)}).join('；')+'。<br>櫃＝上櫃、市＝上市。';
   if(g)W.scrollTo(0,0);
 }
 
 /* 打開時一律從最上面開始：關掉瀏覽器自動回到上次捲動位置（iPhone 會在資料載入後把頁面往下拉） */
 if('scrollRestoration' in history)history.scrollRestoration='manual';
+function showRule(k){var el=$('bd-pop');el.innerHTML='<div class="pop-c">'+ruleHtml(k)+'<button class="pop-x">知道了</button></div>';el.hidden=false;el.onclick=function(){el.hidden=true}}
 W.addEventListener('hashchange',render);
 var lastWide=WIDE();W.addEventListener('resize',function(){if(WIDE()!==lastWide){lastWide=WIDE();render()}});
 /* ---------- 盤中即時：/api/live 向證交所基本市況報導取價，只覆蓋股價、漲跌、量 ---------- */

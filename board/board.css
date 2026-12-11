@@ -179,3 +179,31 @@ tr.row:active td{filter:brightness(.95)}
 .ev-處{background:#fde2e2}.ev-注{background:#fdebd3}.ev-候{background:#efe7fb}.ev-f{background:#e3edfd}
 .mk-br{font-size:16px;font-weight:700;margin-top:4px}.mk-br small{display:block;font-size:13px;font-weight:600;color:var(--mute)}
 .gp-tabs{overflow-x:auto;scrollbar-width:none}.gp-tabs::-webkit-scrollbar{display:none}
+
+/* 擠字：欄多時縮字 */
+.tbl.c5 td{font-size:16px;letter-spacing:-.03em;padding:0 3px}
+.tbl.c5 .cell2 b{font-size:17px}.tbl.c5 .cell2 span{font-size:13px}
+.tbl.c4 td{font-size:17px;letter-spacing:-.02em;padding:0 3px}
+.tbl.c4 td.chipc{font-size:15px}
+.tbl td.chipc .cell2 b{font-size:16px}.tbl td.chipc .cell2 span{font-size:12px;display:block}
+/* 超標警示：外框＋小標籤，數字顏色不變 */
+.tbl td.al{position:relative}
+.tbl td.al1{box-shadow:inset 0 0 0 3px #f59e0b}
+.tbl td.al2{box-shadow:inset 0 0 0 3px #b91c1c}
+.tbl td.aln1,.tbl td.aln2{box-shadow:inset 0 0 0 3px #2563eb}
+.alw{display:block;font-style:normal;font-size:11px;font-weight:800;line-height:1;margin:3px auto 0;padding:2px 4px;border-radius:4px;width:max-content}
+.al1 .alw{background:#f59e0b;color:#fff}.al2 .alw{background:#b91c1c;color:#fff}.aln1 .alw,.aln2 .alw{background:#2563eb;color:#fff}
+.ib{border:0;background:none;color:#2563eb;font-size:14px;padding:0 0 0 2px;cursor:pointer;vertical-align:1px}
+.pop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:flex;align-items:flex-end}
+.pop[hidden]{display:none}
+.pop-c{background:#fff;width:100%;border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));font-size:18px;line-height:1.5}
+.pop-c ul,.std-i ul{list-style:none;padding:0;margin:8px 0}
+.pop-c li,.std-i li{margin:4px 0}
+.pop-c small,.std-i small{display:block;color:var(--mute);font-size:14px}
+.pop-x{margin-top:12px;width:100%;border:0;border-radius:10px;background:#14171c;color:#fff;font-size:18px;padding:10px}
+.lvl{display:inline-block;font-style:normal;font-size:13px;font-weight:800;padding:1px 6px;border-radius:4px;margin-right:6px;color:#fff;background:#9aa3af}
+.lvl.l1{background:#f59e0b}.lvl.l2{background:#b91c1c}.lvl.ln{background:#2563eb}
+.bd-stdw h3{margin:14px 0 6px;font-size:18px}.bd-stdw p{font-size:15px;line-height:1.5;margin:0 0 8px}
+.std{display:grid;grid-template-columns:1fr;gap:8px}
+@media (min-width:700px){.std{grid-template-columns:1fr 1fr}}
+.std-i{background:#fff;border-radius:10px;padding:10px 12px;font-size:16px}
