@@ -106,9 +106,11 @@ function marketCard(){
   var m=D.market||{}, sw=m.switch||{};
   function idx(k){var x=m[k];if(!x)return '';return '<div class="mk-idx"><div class="mk-name">'+esc(x.name)+'</div><div class="mk-val">'+(fmt(x.close,2)||'—')+'</div><div class="mk-chg '+cls(x.pct)+'">'+(x.chg>0?'▲':x.chg<0?'▼':'')+fmt(Math.abs(x.chg||0),2)+'（'+(pct(x.pct,2)||'—')+'）</div></div>'}
   var on=sw.on==='開';
-  return '<section class="mk" id="market"><div class="mk-row">'+idx('TAIEX')+idx('TPEx')+'</div>'+
+  return '<section class="mk" id="market"><div class="mk-row">'+idx('TAIEX')+idx('TPEx')+'</div>'+liveBar()+
     (sw.on?'<div class="mk-sw '+(on?'on':'off')+'"><span>大盤開關</span><b>'+esc(sw.on)+'</b><span>'+esc(sw.state||'')+'・'+esc(sw.season||'')+'</span></div>':'')+(isNum(sw.ma20)?'<div class="mk-note">加權月線 '+fmt(sw.ma20,0)+'、季線 '+fmt(sw.ma60,0)+'；近 20 日 <span class="'+cls(sw.r20)+'">'+pct(sw.r20,1)+'</span></div>':'')+'</section>';
 }
+function liveBar(){var L=D.live;if(!L)return '';var bd=BASE.date.slice(5).replace('-','/');
+  return '<div class="lv"><b>'+(L.closed?'今日收盤（即時抓）':'盤中即時')+'</b> 證交所 '+esc(L.t)+'，每分鐘自動更新。只有股價、漲跌、成交量是即時；量比、均線位置、籌碼、基本面、消息仍是 '+bd+' 收盤資料，晚上 20:00 前換成今天完整資料。</div>'}
 function stocksOf(g){return g.codes.map(function(c){return D.stocks[c]}).filter(Boolean)}
 function avg(a){a=a.filter(isNum);return a.length?a.reduce(function(x,y){return x+y},0)/a.length:null}
 
@@ -225,7 +227,7 @@ function render(){
   if(!D)return;
   var q=new URLSearchParams(location.hash.replace(/^#/,'')), gid=q.get('g'), fk=q.get('f')||'tech';
   var g=gid&&D.groups.filter(function(x){return x.id===gid})[0];
-  var dd=new Date(D.date+'T12:00:00+08:00');$('bd-date').textContent=(+D.date.slice(5,7))+'/'+(+D.date.slice(8,10))+'（'+'日一二三四五六'[dd.getUTCDay()]+'）收盤';
+  var dd=new Date(D.date+'T12:00:00+08:00');$('bd-date').textContent=(+D.date.slice(5,7))+'/'+(+D.date.slice(8,10))+'（'+'日一二三四五六'[dd.getUTCDay()]+'）'+(D.live?(D.live.closed?'收盤（即時）':'盤中 '+D.live.t.slice(0,5)):'收盤');
   $('bd-pills').innerHTML='<a class="bd-pill'+(g?'':' on')+'" href="#">總表</a>'+D.groups.map(function(x){return '<a class="bd-pill'+(g&&g.id===x.id?' on':'')+'" href="#g='+encodeURIComponent(x.id)+'">'+esc(x.name)+'</a>'}).join('');
   var sc=q.get('c'), st=sc&&D.stocks[sc];
   if(st){
@@ -255,6 +257,32 @@ function render(){
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 W.addEventListener('hashchange',render);
 var lastWide=WIDE();W.addEventListener('resize',function(){if(WIDE()!==lastWide){lastWide=WIDE();render()}});
-fetch('/board/data/latest.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){D=j;render();W.scrollTo(0,0)})
+/* ---------- 盤中即時：/api/live 向證交所基本市況報導取價，只覆蓋股價、漲跌、量 ---------- */
+var BASE=null, LIVE=null, liveTimer=null;
+function tpeNow(){var d=new Date(Date.now()+8*3600e3);return {wd:d.getUTCDay(),hm:d.getUTCHours()*100+d.getUTCMinutes()}}
+function merged(){
+  if(!LIVE||!LIVE.ok)return BASE;var ix=LIVE.index.taiex||{}, ld=ix.d||'';
+  if(!ld||ld<=BASE.date.replace(/-/g,''))return BASE;      /* 晚上資料已是今天：不覆蓋 */
+  var o={};for(var k in BASE)o[k]=BASE[k];o.stocks={};
+  for(var c in BASE.stocks){var s=BASE.stocks[c], q=LIVE.stocks[c];
+    if(q&&isNum(q.p)&&isNum(q.y)&&q.y>0){var n={};for(var k2 in s)n[k2]=s[k2];
+      n.close=q.p;n.chg=q.p-q.y;n.pct=(q.p-q.y)/q.y*100;if(isNum(q.v))n.vol=q.v;
+      if(isNum(s.ma20)){n.up20=q.p>s.ma20;n.offMa20=(q.p/s.ma20-1)*100}if(isNum(s.ma60))n.up60=q.p>s.ma60;if(isNum(s.ma240))n.up240=q.p>s.ma240;
+      o.stocks[c]=n}else o.stocks[c]=s}
+  o.market={};for(var m in BASE.market)o.market[m]=BASE.market[m];
+  [['TAIEX','taiex'],['TPEx','otc']].forEach(function(p){var b=BASE.market[p[0]], q=LIVE.index[p[1]];
+    if(b&&q&&isNum(q.p)&&isNum(q.y)){var n={};for(var k3 in b)n[k3]=b[k3];n.close=q.p;n.chg=q.p-q.y;n.pct=(q.p-q.y)/q.y*100;o.market[p[0]]=n}});
+  o.date=ld.slice(0,4)+'-'+ld.slice(4,6)+'-'+ld.slice(6,8);
+  var t=tpeNow();o.live={t:ix.t||'',closed:(ix.t||'')>='13:30'||t.hm>=1335};
+  return o}
+function pollLive(){
+  var codes=Object.keys(BASE.stocks).map(function(c){return (BASE.stocks[c].market==='上櫃'?'o':'t')+c}).join(',');
+  fetch('/api/live?c='+codes).then(function(r){return r.json()}).then(function(j){LIVE=j;var y=W.scrollY;D=merged();render();W.scrollTo(0,y)}).catch(function(){});
+}
+function schedule(){clearInterval(liveTimer);var t=tpeNow();
+  if(t.wd>=1&&t.wd<=5&&t.hm>=855&&t.hm<1340)liveTimer=setInterval(function(){if(!document.hidden)pollLive()},60000)}
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&BASE){pollLive();schedule()}});
+fetch('/board/data/latest.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){BASE=j;D=j;render();W.scrollTo(0,0);
+  var t=tpeNow();if(t.wd>=1&&t.wd<=5&&t.hm>=855&&t.hm<2100){pollLive();schedule()}})
   .catch(function(){$('bd-main').innerHTML='<p class="bd-loading">資料讀取失敗，請稍後重新整理。</p>'});
 })();
