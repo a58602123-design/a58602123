@@ -19,6 +19,23 @@ def rd(path):
         out.append({(k or '').strip().replace('\\', ''): (v or '').strip().replace('\\', '') for k, v in r.items()})
     return out
 
+def short_from_md(path):
+    """空頭分析_YYYYMMDD.md 的「| 標的 | 總分 | 技術面 | 籌碼面 | 法人面 | 基本面 | 新聞面 |」總表。"""
+    if not os.path.exists(path):
+        return []
+    out, on = [], False
+    for line in open(path, encoding='utf-8-sig'):
+        t = line.strip().replace('\\', '')
+        if t.startswith('| 標的'):
+            on = True; continue
+        if not on: continue
+        if not t.startswith('|'): break
+        cells = [c.strip() for c in t.strip('|').split('|')]
+        if len(cells) < 6 or set(cells[0]) <= set('-: '): continue
+        code, _, name = cells[0].partition(' ')
+        out.append({'代號': code, '名稱': name, '總分': cells[1], '技術面': cells[2], '籌碼面': cells[3], '法人面': cells[4], '基本面': cells[5]})
+    return out
+
 def num(v):
     if v is None: return None
     v = str(v).replace(',', '').replace('+', '').replace('%', '').strip()
@@ -33,7 +50,7 @@ def main(src, ymd):
     sw = rd(os.path.join(src, '大盤開關.csv'))
     dual = rd(os.path.join(src, '多頭雙榜.csv'))
     sg2 = rd(os.path.join(src, '搜股2.csv'))
-    short = rd(os.path.join(src, '空頭.csv'))
+    short = rd(os.path.join(src, '空頭.csv')) or short_from_md(os.path.join(src, '空頭分析.md'))
     ind = {r['代號']: r for r in rd(os.path.join(src, '看板指標.csv')) if r.get('代號')}
 
     stocks, groups, order = {}, {}, []
