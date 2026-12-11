@@ -45,6 +45,13 @@ def num(v):
 
 GROUP_COLORS = {'NAND': '#3b6fd8', 'PCB材料': '#d9822b', 'PCB板廠': '#c0504d', 'CPO': '#7a4fc9', 'TPU': '#1f9a8a'}
 
+# 只留正式新聞：論壇貼文（CMoney 股市爆料同學會）、個股報價／概覽頁一律不放
+NOT_NEWS_URL = re.compile(r'cmoney\.tw/forum/|/quote/|cmoney\.tw/finance/|tw\.stock\.yahoo\.com/quote')
+NOT_NEWS_TITLE = re.compile(r'股市爆料同學會|即時報價|股價走勢|個股概覽|討論區|爆料')
+def not_news(r):
+    return bool(NOT_NEWS_URL.search(r.get('連結', '')) or NOT_NEWS_TITLE.search(r.get('標題', '')))
+
+
 def main(src, ymd):
     close = rd(os.path.join(src, '收盤.csv'))
     sw = rd(os.path.join(src, '大盤開關.csv'))
@@ -118,6 +125,7 @@ def main(src, ymd):
     for r in news_rows:
         s = stocks.get(r.get('代號'))
         if s is None or not r.get('標題'): continue
+        if not_news(r): continue
         url = r.get('連結', '')
         s.setdefault('news', []).append({'d': r.get('日期') or r.get('日期(YYYY-MM-DD)', ''), 'cat': r.get('類別', ''), 't': r['標題'], 'src': r.get('來源', ''),
                                          'url': url if url.startswith(('https://', 'http://')) else ''})
