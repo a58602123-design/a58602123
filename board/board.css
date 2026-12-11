@@ -139,3 +139,19 @@ tr.row:active td{filter:brightness(.95)}
 @media (min-width:900px){.kvs{grid-template-columns:repeat(4,1fr)}.dt{max-width:760px}}
 .kv small{color:inherit;opacity:.75}
 .tbl td.chipc{font-size:16px;letter-spacing:-.02em}
+
+.gd span{font-size:13px!important;font-weight:700;color:inherit!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.nw{font-size:15px;line-height:1.35;margin:3px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nw-d{font-weight:800;margin-right:4px;color:var(--ink)}
+.nw small{color:var(--mute);font-size:12px}
+.nws{background:#fff;border-radius:12px;padding:4px 12px}
+.nw-i{padding:9px 0;border-bottom:1px solid var(--line);font-size:16px;line-height:1.4}
+.nw-i:last-child{border-bottom:0}
+.nw-m{font-size:13px;color:var(--mute)}
+.nw-i a{color:#1d4ed8;font-weight:600}
+.dt-hs{font-size:13px;color:var(--mute);font-weight:500;margin-left:8px}
+.tbl td.txt{height:auto;min-height:58px;padding:6px 8px!important}
+.lgw{display:block!important;line-height:1.6}
+.lgw i{vertical-align:-2px;margin:0 2px}
+.gp-tabs{gap:4px}
+.gp-tab{font-size:16px;padding:10px 2px;white-space:nowrap}

@@ -33,7 +33,7 @@ def short_from_md(path):
         cells = [c.strip() for c in t.strip('|').split('|')]
         if len(cells) < 6 or set(cells[0]) <= set('-: '): continue
         code, _, name = cells[0].partition(' ')
-        out.append({'代號': code, '名稱': name, '總分': cells[1], '技術面': cells[2], '籌碼面': cells[3], '法人面': cells[4], '基本面': cells[5]})
+        out.append({'代號': code, '名稱': name, '總分': cells[1], '技術面': cells[2], '籌碼面': cells[3], '法人面': cells[4], '基本面': cells[5], '新聞面': cells[6] if len(cells) > 6 else ''})
     return out
 
 def num(v):
@@ -52,6 +52,7 @@ def main(src, ymd):
     sg2 = rd(os.path.join(src, '搜股2.csv'))
     short = rd(os.path.join(src, '空頭.csv')) or short_from_md(os.path.join(src, '空頭分析.md'))
     ind = {r['代號']: r for r in rd(os.path.join(src, '看板指標.csv')) if r.get('代號')}
+    news_rows = rd(os.path.join(src, '看板消息.csv'))
 
     stocks, groups, order = {}, {}, []
     market = {}
@@ -113,11 +114,30 @@ def main(src, ymd):
             g['codes'].append(r['代號'])
         groups[g['id']] = g; order.insert(1 if '多頭名單' in groups else 0, g['id'])
 
+    # 消息面：小主機產的重大訊息＋新聞（每則有日期、來源）
+    for r in news_rows:
+        s = stocks.get(r.get('代號'))
+        if s is None or not r.get('標題'): continue
+        url = r.get('連結', '')
+        s.setdefault('news', []).append({'d': r.get('日期', ''), 'cat': r.get('類別', ''), 't': r['標題'], 'src': r.get('來源', ''),
+                                         'url': url if url.startswith(('https://', 'http://')) else ''})
+    for r in short:
+        s = stocks.get(r['代號'])
+        txt = (r.get('新聞面') or '').strip()
+        if s is None or not txt or txt == '無' or s.get('news'): continue
+        for chunk in re.split(r'(?=\d{2}-\d{2} )', txt):
+            m = re.match(r'(\d{2}-\d{2}) (.+)（([^（）]+)）\s*$', chunk.strip())
+            if m:
+                s.setdefault('news', []).append({'d': ymd[:4] + '-' + m.group(1), 'cat': '新聞', 't': m.group(2).strip(), 'src': m.group(3), 'url': ''})
+    for s in stocks.values():
+        if s.get('news'): s['news'].sort(key=lambda n: n['d'], reverse=True)
+
     # 指標檔：技術、籌碼、基本面
     F = {'close': '收盤', 'pct': '漲跌%', 'vr': '量比', 'ma5': 'MA5', 'ma20': 'MA20', 'ma60': 'MA60', 'ma240': 'MA240',
          'ytd': '今年以來%', 'offHigh': '距一年高點%', 'r20': '近20日漲幅%', 'f5': '外資5日', 'i5': '投信5日', 'd5': '自營5日',
          'm5': '融資5日增減', 'pe': '本益比', 'pb': '股價淨值比', 'dy': '殖利率%', 'revYoY': '月營收年增%', 'revCumYoY': '累計營收年增%',
-         'gm': '毛利率%', 'om': '營益率%', 'eps': '今年累計EPS', 'epsYoY': 'EPS年增%', 'mcap': '市值'}
+         'gm': '毛利率%', 'om': '營益率%', 'eps': '今年累計EPS', 'epsYoY': 'EPS年增%', 'mcap': '市值',
+         'gmLY': '去年同期毛利率', 'omLY': '去年同期營益率', 'eps4q': '近四季EPS', 'pe5y': '近五年本益比中位數'}
     def pick(row, label):
         for k in row:
             if k.startswith(label): return row[k]
@@ -148,6 +168,8 @@ def main(src, ymd):
         {'name': '收盤、漲跌', 'from': '證交所、櫃買中心每日收盤（每日報告 20:07 收盤回報）'},
         {'name': '大盤開關、多頭雙榜、搜股2、空頭&狂飆', 'from': '空頭&狂飆專用-Python 每日產出（證交所、櫃買中心資料計算）'},
     ]
+    if news_rows:
+        sources.append({'name': '消息面', 'from': '公開資訊觀測站重大訊息、各媒體新聞標題（每則附日期與來源）'})
     if ind:
         sources.append({'name': '均線、一年走勢、法人、融資、本益比、營收、毛利率、EPS',
                         'from': '證交所、櫃買中心、公開資訊觀測站（毛利率為今年前三季累計；融資 5 日算到前一交易日）'})
