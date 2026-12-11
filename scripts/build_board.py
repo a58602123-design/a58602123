@@ -119,7 +119,7 @@ def main(src, ymd):
         s = stocks.get(r.get('代號'))
         if s is None or not r.get('標題'): continue
         url = r.get('連結', '')
-        s.setdefault('news', []).append({'d': r.get('日期', ''), 'cat': r.get('類別', ''), 't': r['標題'], 'src': r.get('來源', ''),
+        s.setdefault('news', []).append({'d': r.get('日期') or r.get('日期(YYYY-MM-DD)', ''), 'cat': r.get('類別', ''), 't': r['標題'], 'src': r.get('來源', ''),
                                          'url': url if url.startswith(('https://', 'http://')) else ''})
     for r in short:
         s = stocks.get(r['代號'])
