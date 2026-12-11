@@ -225,7 +225,7 @@ function render(){
   if(!D)return;
   var q=new URLSearchParams(location.hash.replace(/^#/,'')), gid=q.get('g'), fk=q.get('f')||'tech';
   var g=gid&&D.groups.filter(function(x){return x.id===gid})[0];
-  $('bd-date').textContent=D.date.slice(5).replace('-','/')+' 收盤';
+  var dd=new Date(D.date+'T12:00:00+08:00');$('bd-date').textContent=(+D.date.slice(5,7))+'/'+(+D.date.slice(8,10))+'（'+'日一二三四五六'[dd.getUTCDay()]+'）收盤';
   $('bd-pills').innerHTML='<a class="bd-pill'+(g?'':' on')+'" href="#">總表</a>'+D.groups.map(function(x){return '<a class="bd-pill'+(g&&g.id===x.id?' on':'')+'" href="#g='+encodeURIComponent(x.id)+'">'+esc(x.name)+'</a>'}).join('');
   var sc=q.get('c'), st=sc&&D.stocks[sc];
   if(st){
