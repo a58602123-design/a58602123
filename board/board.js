@@ -251,8 +251,10 @@ function render(){
   if(g)W.scrollTo(0,0);
 }
 
+/* 打開時一律從最上面開始：關掉瀏覽器自動回到上次捲動位置（iPhone 會在資料載入後把頁面往下拉） */
+if('scrollRestoration' in history)history.scrollRestoration='manual';
 W.addEventListener('hashchange',render);
 var lastWide=WIDE();W.addEventListener('resize',function(){if(WIDE()!==lastWide){lastWide=WIDE();render()}});
-fetch('/board/data/latest.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){D=j;render()})
+fetch('/board/data/latest.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){D=j;render();W.scrollTo(0,0)})
   .catch(function(){$('bd-main').innerHTML='<p class="bd-loading">資料讀取失敗，請稍後重新整理。</p>'});
 })();
