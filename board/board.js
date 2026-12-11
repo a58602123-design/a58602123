@@ -118,7 +118,7 @@ function chip(v,g,k,inv,today){
   if(!isNum(v))return {html:NA()};
   var mx=Math.max.apply(null,g.map(function(s){return Math.abs(s[k]||0)}))||1;
   var t=Math.abs(v)>=10000?(v>0?'+':'−')+fmt(Math.abs(v)/10000,1)+'萬':signInt(v);
-  if(isNum(today))t='<div class="cell2"><b>'+t+'</b><span>今日 '+(Math.abs(today)>=10000?(today>0?'+':'−')+fmt(Math.abs(today)/10000,1)+'萬':signInt(today))+'</span></div>';
+  if(isNum(today))t='<div class="cell2"><b>'+t+'</b><span>'+(Math.abs(today)>=10000?(today>0?'+':'−')+fmt(Math.abs(today)/10000,1)+'萬':signInt(today))+'</span></div>';
   return {html:t,style:heat(inv?-v:v,mx),cls:'chipc'};
 }
 var FACETS={
