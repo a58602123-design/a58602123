@@ -52,6 +52,12 @@ def is_code(c):
 def note_of(c):
     return re.sub(r'^[（(]|[）)]$', '', (c or '').strip())
 
+def add_note(old, board, c):
+    # 名單檔裡「（今日無，不湊數）」這類列不是股票，改成群組註記，並寫明是哪一榜
+    b = (board or '').strip()
+    t = (b + '榜：' if b else '') + note_of(c)
+    return t if not old else (old if t in old else old + '；' + t)
+
 def num(v):
     if v is None: return None
     v = str(v).replace(',', '').replace('+', '').replace('%', '').strip()
@@ -114,7 +120,7 @@ def main(src, ymd):
         g = {'id': '多頭名單', 'name': '多頭名單', 'kind': 'long', 'color': '#d93a3a', 'codes': []}
         for r in dual:
             if not is_code(r.get('代號')):
-                if (r.get('代號') or '').strip(): g['note'] = note_of(r['代號'])
+                if (r.get('代號') or '').strip(): g['note'] = add_note(g.get('note'), r.get('榜別'), r['代號'])
                 continue
             s = base(r['代號'], r['名稱'])
             if s.get('close') is None: s['close'] = num(r['收盤'])
@@ -124,7 +130,7 @@ def main(src, ymd):
         for r in sg2:
             code = r.get('代碼') or r.get('代號')
             if not is_code(code):
-                if (code or '').strip(): g['note'] = note_of(code)
+                if (code or '').strip(): g['note'] = add_note(g.get('note'), '搜股2 ' + (r.get('榜') or ''), code)
                 continue
             s = base(code, r['名稱'])
             if not any(p['src'] == '搜股2' for p in s.get('picks', [])):
