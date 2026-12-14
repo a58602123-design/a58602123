@@ -34,6 +34,14 @@ module.exports = async (req, res) => {
       if (x._err) out['err' + m] = x._err;
     }
     out.rows = rows;
+  } else if (what === 'bft') {
+    const codes = String(req.query.c || '').split(',');
+    const x = await j('https://www.twse.com.tw/rwd/zh/afterTrading/BFT41U?date=20261214&selectType=ALL&response=json');
+    if (x._err) out.err = x._err;
+    out.fields = x.fields || ((x.tables || [])[0] || {}).fields;
+    const data = x.data || ((x.tables || [])[0] || {}).data || [];
+    out.n = data.length;
+    for (const r of data) if (codes.includes(String(r[0]).trim())) out[String(r[0]).trim()] = r;
   } else if (what === 'hist') {
     for (const c of String(req.query.c || '').split(',').slice(0, 4)) {
       const rows = [];
