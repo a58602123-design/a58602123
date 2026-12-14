@@ -18,6 +18,7 @@ module.exports = async (req, res) => {
       const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Referer: 'https://mis.twse.com.tw/stock/index.jsp' }, signal: AbortSignal.timeout(8000) });
       if (!r.ok) throw new Error('MIS ' + r.status);
       const j = await r.json();
+      if (req.query && req.query.raw === '1') { out.raw = (out.raw || []).concat(j.msgArray || []); }
       for (const m of j.msgArray || []) {
         const y = num(m.y), z = num(m.z);
         const last = z != null ? z : (first(m.b) != null ? first(m.b) : first(m.a));
