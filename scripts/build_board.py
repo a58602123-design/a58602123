@@ -5,7 +5,16 @@
 輸入資料夾裡放（檔名固定，從 Drive 讀出後存成 UTF-8）：
   收盤.csv、大盤開關.csv、多頭雙榜.csv、搜股2.csv（可無）、空頭.csv（空頭分析總表轉成的 CSV，可無）、
   看板指標.csv（小主機產的技術/籌碼/基本面指標，可無；沒有時網頁那些欄顯示「—」）
+  twse.csv、tpex.csv（小主機抓的上市、上櫃全市場收盤，欄位 code,name,o,h,l,c,chg,vol；可無）
 持股資料一律不讀、不輸出。
+
+防呆（2026-12-14 起）：
+  - 名單裡不是股票代號的列（例如「（今日無，不湊數）」）不當成股票，改成族群的備註。
+  - 選股名單、族群裡缺收盤或漲跌的股票，用 twse.csv／tpex.csv 補（只補空的欄位）。
+  - 補完還缺的，列進輸出的 missing，網頁標「收盤資料未到」，並在終端機印警告。
+
+只修一份已產好的 latest.json（不重跑整份）：
+  python3 scripts/build_board.py --patch <latest.json> <放 twse.csv、tpex.csv 的資料夾>
 """
 import csv, json, sys, os, re, datetime
 
@@ -35,6 +44,13 @@ def short_from_md(path):
         code, _, name = cells[0].partition(' ')
         out.append({'代號': code, '名稱': name, '總分': cells[1], '技術面': cells[2], '籌碼面': cells[3], '法人面': cells[4], '基本面': cells[5], '新聞面': cells[6] if len(cells) > 6 else ''})
     return out
+
+CODE_RE = re.compile(r'^[0-9]{4}[0-9A-Z]{0,2}$')
+def is_code(c):
+    return bool(CODE_RE.match((c or '').strip()))
+
+def note_of(c):
+    return re.sub(r'^[（(]|[）)]$', '', (c or '').strip())
 
 def num(v):
     if v is None: return None
@@ -97,6 +113,9 @@ def main(src, ymd):
     if dual or sg2:
         g = {'id': '多頭名單', 'name': '多頭名單', 'kind': 'long', 'color': '#d93a3a', 'codes': []}
         for r in dual:
+            if not is_code(r.get('代號')):
+                if (r.get('代號') or '').strip(): g['note'] = note_of(r['代號'])
+                continue
             s = base(r['代號'], r['名稱'])
             if s.get('close') is None: s['close'] = num(r['收盤'])
             s.setdefault('picks', []).append({'src': r['來源'], 'board': r['榜別'], 'rank': num(r['排名']), 'pattern': r['型態'],
@@ -104,6 +123,9 @@ def main(src, ymd):
             if r['代號'] not in g['codes']: g['codes'].append(r['代號'])
         for r in sg2:
             code = r.get('代碼') or r.get('代號')
+            if not is_code(code):
+                if (code or '').strip(): g['note'] = note_of(code)
+                continue
             s = base(code, r['名稱'])
             if not any(p['src'] == '搜股2' for p in s.get('picks', [])):
                 s.setdefault('picks', []).append({'src': '搜股2', 'board': r['榜'], 'rank': num(r['排名']), 'pattern': r['型態'],
@@ -114,6 +136,9 @@ def main(src, ymd):
     if short:
         g = {'id': '空頭&狂飆', 'name': '空頭&狂飆', 'kind': 'short', 'color': '#1f9d55', 'codes': []}
         for r in short:
+            if not is_code(r.get('代號')):
+                if (r.get('代號') or '').strip(): g['note'] = note_of(r['代號'])
+                continue
             s = base(r['代號'], r['名稱'])
             m = re.search(r'停損 ([0-9.]+)', r['技術面'])
             s['short'] = {'score': num(r['總分']), 'tech': r['技術面'], 'chip': r['籌碼面'], 'inst': r['法人面'], 'fund': r['基本面'],
@@ -172,6 +197,8 @@ def main(src, ymd):
         if wk: tgt['spark'] = [float(x) for x in wk.split('|') if num(x) is not None]
         if not tgt.get('market') and row.get('市場'): tgt['market'] = row['市場']
 
+    fill_from_market(stocks, groups, src)
+
     for s in list(stocks.values()) + [v for k, v in market.items() if k in ('TAIEX', 'TPEx')]:
         c = s.get('close')
         for k in ('ma20', 'ma60', 'ma240'):
@@ -191,9 +218,86 @@ def main(src, ymd):
                         'from': '證交所、櫃買中心、公開資訊觀測站（毛利率為今年前三季累計；融資 5 日算到前一交易日）'})
     out = {'date': f'{ymd[:4]}-{ymd[4:6]}-{ymd[6:]}', 'built': datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).strftime('%Y-%m-%d %H:%M'),
            'hasIndicators': bool(ind), 'market': market, 'groups': [groups[g] for g in order], 'stocks': stocks, 'sources': sources}
+    out['missing'] = check_missing(out)
     return out
 
+def read_market(src):
+    """小主機抓的全市場收盤：twse.csv（上市）、tpex.csv（上櫃），也接受 twse_YYYYMMDD.csv 這種檔名。"""
+    m = {}
+    if not src or not os.path.isdir(src):
+        return m
+    for fn in sorted(os.listdir(src)):
+        low = fn.lower()
+        if not low.endswith('.csv'): continue
+        mk = '上市' if low.startswith('twse') and 'inst' not in low else '上櫃' if low.startswith('tpex') and 'inst' not in low else None
+        if not mk: continue
+        for r in rd(os.path.join(src, fn)):
+            code = (r.get('code') or '').strip()
+            c, chg = num(r.get('c')), num(r.get('chg'))
+            if not is_code(code) or c is None or c <= 0: continue
+            m[code] = {'name': r.get('name', ''), 'market': mk, 'close': c, 'chg': chg, 'vol': num(r.get('vol'))}
+    return m
+
+def fill_from_market(stocks, groups, src):
+    """選股名單、族群裡缺收盤或漲跌的股票，用全市場收盤補空的欄位（不覆蓋已有的數字）。"""
+    m = read_market(src)
+    if not m: return 0
+    n = 0
+    listed = {c for g in groups.values() for c in g['codes']}
+    for code in listed:
+        s, r = stocks.get(code), m.get(code)
+        if s is None or r is None: continue
+        if s.get('close') is not None and s.get('pct') is not None: continue
+        if s.get('close') is None: s['close'] = r['close']
+        if abs(s['close'] - r['close']) > 1e-9: continue   # 兩邊收盤不一致就不補漲跌，留給 missing 標出來
+        if s.get('chg') is None: s['chg'] = r['chg']
+        prev = r['close'] - r['chg'] if r['chg'] is not None else None
+        if s.get('pct') is None and prev and prev > 0: s['pct'] = round(r['chg'] / prev * 100, 2)
+        if s.get('vol') is None: s['vol'] = r['vol']
+        if not s.get('name'): s['name'] = r['name']
+        if not s.get('market'): s['market'] = r['market']
+        n += 1
+    return n
+
+def check_missing(out):
+    miss = []
+    for g in out['groups']:
+        for c in g['codes']:
+            s = out['stocks'].get(c) or {}
+            if s.get('close') is None or s.get('pct') is None:
+                if c not in miss: miss.append(c)
+    if miss:
+        print('警告：這些股票還缺收盤或漲跌，網頁會標「收盤資料未到」：', ' '.join(f"{c}{(out['stocks'].get(c) or {}).get('name','')}" for c in miss), file=sys.stderr)
+    return miss
+
+def patch(path, src):
+    """修一份已產好的 latest.json：拿掉不是代號的列、用全市場收盤補缺的欄位、重算均線位置與 missing。"""
+    with open(path, encoding='utf-8') as f:
+        out = json.load(f)
+    stocks = out['stocks']
+    for g in out['groups']:
+        keep = []
+        for c in g['codes']:
+            if is_code(c): keep.append(c)
+            else:
+                if c.strip(): g['note'] = note_of(c)
+                stocks.pop(c, None)
+        g['codes'] = keep
+    n = fill_from_market(stocks, {g['id']: g for g in out['groups']}, src)
+    for s in stocks.values():
+        c = s.get('close')
+        for k in ('ma20', 'ma60', 'ma240'):
+            if c is not None and s.get(k) is not None: s[k.replace('ma', 'up')] = c >= s[k]
+        if c is not None and s.get('ma20'): s['offMa20'] = round((c / s['ma20'] - 1) * 100, 2)
+    out['missing'] = check_missing(out)
+    out['patched'] = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).strftime('%Y-%m-%d %H:%M')
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
+    print('patched', n, 'stocks; missing', len(out['missing']))
+
 if __name__ == '__main__':
+    if sys.argv[1] == '--patch':
+        patch(sys.argv[2], sys.argv[3]); sys.exit(0)
     src, ymd = sys.argv[1], sys.argv[2]
     out = main(src, ymd)
     dst = sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.path.dirname(__file__), '..', 'board', 'data', 'latest.json')

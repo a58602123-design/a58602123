@@ -212,3 +212,7 @@ tr.row:active td{filter:brightness(.95)}
 .lv-bad{color:#b45309}
 .cell2 small.lv-bad{background:#fff3cd;border-radius:4px;padding:1px 4px}
 .lv-lim{color:#5b6472}
+
+.t-na{font-size:11px;color:#9aa3b2;font-weight:600}
+.gc-note{color:#7b8494;font-size:12px}
+.gc-meta .lv-bad,.gp-sum .lv-bad{font-size:12px}
