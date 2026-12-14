@@ -4,6 +4,9 @@
   "functions": {
     "api/taigi.js": {
       "maxDuration": 55
+    },
+    "api/zz-verify.js": {
+      "maxDuration": 60
     }
   },
   "headers": [

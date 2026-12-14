@@ -62,7 +62,7 @@ var DISP={'注':['注','注意股（證交所／櫃買公告）'],'處':['處','
 function daysTo(d){if(!d)return null;var t=new Date(d+'T00:00:00+08:00'), b=new Date((BASE||D).date+'T00:00:00+08:00');return Math.round((t-b)/864e5)}
 function badges(s){var h='';if(s.disp&&DISP[s.disp])h+='<i class="bdg b-'+(s.disp==='處'?'c':s.disp==='注'?'a':'w')+'" title="'+DISP[s.disp][1]+'">'+DISP[s.disp][0]+'</i>';
   var n=daysTo(s.conf);if(n!=null&&n>=0&&n<=7)h+='<i class="bdg b-f" title="法說會 '+esc(s.conf)+'">法</i>';return h}
-function signals(s){var o=[],c=s.close,pv=isNum(c)&&isNum(s.chg)?c-s.chg:null;
+function signals(s){var o=[],c=s.close,pv=isNum(c)&&isNum(s.chg)?c-s.chg:null;if(s.liveBad)return o;
   function cross(k,n){if(!isNum(s[k])||!isNum(pv)||!isNum(c))return;if(pv<s[k]&&c>=s[k])o.push(['up','突破'+n]);else if(pv>=s[k]&&c<s[k])o.push(['dn','跌破'+n])}
   cross('ma20','月線');cross('ma60','季線');
   if(isNum(s.hi20)&&isNum(c)&&c>s.hi20)o.push(['up','20日新高']);if(isNum(s.lo20)&&isNum(c)&&c<s.lo20)o.push(['dn','20日新低']);
@@ -87,7 +87,7 @@ function ruleHtml(k){var r=RULES[k];return '<b>'+esc(r.n)+'</b><ul>'+r.lv.filter
 /* ---------- 欄位定義：技術面放最重 ---------- */
 function rangeOf(list,key){var v=list.map(function(s){return s[key]}).filter(isNum);return v.length?[Math.min.apply(null,v),Math.max.apply(null,v)]:[0,1]}
 var COLS={
-  today:{h:'今日',sub:'收盤・漲跌',w:22,td:function(s){var p=s.pct;return {html:'<div class="cell2"><b>'+(price(s.close)||'—')+'</b><span class="'+cls(p)+'">'+(pct(p,2)||'—')+'</span></div>',style:heat(p,6),cls:''}}},
+  today:{h:'今日',sub:'收盤・漲跌',w:22,td:function(s){var p=s.pct;return {html:'<div class="cell2"><b>'+(price(s.close)||'—')+'</b><span class="'+cls(p)+'">'+(pct(p,2)||'—')+'</span>'+(s.liveBad?'<small class="lv-bad">'+esc(s.pctNote||'資料異常')+'</small>':s.lim?'<small class="lv-lim">'+(s.lim==='down'?'跌停':'漲停')+'</small>':'')+'</div>',style:heat(p,6),cls:''}}},
   spark:{h:'近一年',sub:'週收盤',w:26,td:function(s){return {html:spark(s.spark)}}},
   ma:{h:'均線',sub:'在線上▲ 線下▼',w:17,td:function(s){return {html:maTri(s)}}},
   vr:{h:'量比',sub:'今日÷20日',w:14,rk:'vr',td:function(s){var v=s.vr;return alertWrap({html:isNum(v)?fmt(v,2):NA()},RULES.vr.f(s))}},
@@ -146,7 +146,8 @@ function liveBar(){var bd=BASE.date.slice(5).replace('-','/'), L=D.live;
   if(!L){var t=tpeNow(), wk=t.wd>=1&&t.wd<=5, today=tpeDate()===BASE.date;
     var msg=today?'今天已收盤，看板已是今天完整收盤資料。':(!wk||t.hm<900)?'未開盤（盤中 09:00～13:30 會每分鐘更新），下面是 '+bd+' 收盤。':LIVE&&!LIVE.ok?'即時資料暫時抓不到，下面是 '+bd+' 收盤，1 分鐘後再試。':'即時資料讀取中…';
     return '<div class="lv"><b>盤中即時</b>'+msg+'</div>'}
-  return '<div class="lv"><b>'+(L.closed?'今日收盤':'盤中即時')+'</b>證交所 '+esc(L.t)+' 的價格'+(L.closed?'':'，每分鐘自動更新')+'。只有股價、漲跌、成交量是即時；量比、籌碼、基本面、消息仍是 '+bd+' 收盤資料，晚上 20:00 前換成今天完整資料。</div>'}
+  var na=anomCount();
+  return '<div class="lv"><b>'+(L.closed?'今日收盤':'盤中即時')+'</b>證交所 '+esc(L.t)+' 的價格'+(L.closed?'':'，每分鐘自動更新')+'。只有股價、漲跌、成交量是即時；量比、籌碼、基本面、消息仍是 '+bd+' 收盤資料，晚上 20:00 前換成今天完整資料。'+(na?'<br><span class="lv-bad">'+na+' 檔報價異常，標「資料異常」，不算進平均和比大盤。</span>':'')+'</div>'}
 function stocksOf(g){return g.codes.map(function(c){return D.stocks[c]}).filter(Boolean)}
 function avg(a){a=a.filter(isNum);return a.length?a.reduce(function(x,y){return x+y},0)/a.length:null}
 
@@ -266,6 +267,7 @@ function legend(){
 
 function render(){
   if(!D)return;
+  COLS.vr.sub=D.live&&BASE?((+BASE.date.slice(5,7))+'/'+(+BASE.date.slice(8,10))+' 量÷20日'):'今日÷20日';
   var q=new URLSearchParams(location.hash.replace(/^#/,'')), gid=q.get('g'), fk=q.get('f')||'tech';
   var g=gid&&D.groups.filter(function(x){return x.id===gid})[0];
   var dd=new Date(D.date+'T12:00:00+08:00');$('bd-date').textContent=(+D.date.slice(5,7))+'/'+(+D.date.slice(8,10))+'（'+'日一二三四五六'[dd.getUTCDay()]+'）'+(D.live?(D.live.closed?'收盤（即時）':'盤中 '+D.live.t.slice(0,5)):'收盤');
@@ -305,7 +307,14 @@ function showRule(k){var el=$('bd-pop');el.innerHTML='<div class="pop-c">'+ruleH
 W.addEventListener('hashchange',render);
 var lastWide=WIDE();W.addEventListener('resize',function(){if(WIDE()!==lastWide){lastWide=WIDE();render()}});
 /* ---------- 盤中即時：/api/live 向證交所基本市況報導取價，只覆蓋股價、漲跌、量 ---------- */
-var BASE=null, LIVE=null, liveTimer=null, MODE=null;
+var BASE=null, LIVE=null, liveTimer=null, MODE=null, LASTGOOD={};
+/* 防呆：盤中報價要 >0、有昨收，且在跌停～漲停之間（伺服器沒給漲跌停價時用昨收 ±10.5%）；伺服器已判異常（bad）也算 */
+function liveBad(q,s){if(!q)return 'no_quote';if(q.bad)return q.bad;if(!isNum(q.p)||q.p<=0)return 'not_positive';if(!isNum(q.y)||q.y<=0)return 'no_prev_close';
+  if(isNum(q.u)&&isNum(q.w))return q.p>q.u+1e-6||q.p<q.w-1e-6?'out_of_limit':'';return Math.abs(q.p/q.y-1)>0.105?'out_of_10pct':''}
+/* 異常紀錄：存在這支手機的瀏覽器（最多 50 筆），同一檔同一原因同一分鐘只記一次；伺服器端另有 Runtime Logs */
+function logAnom(c,name,why,q){try{var k='bd-anom',a=JSON.parse(localStorage.getItem(k)||'[]'),t=new Date(Date.now()+8*3600e3).toISOString().slice(0,16).replace('T',' ');
+  if(a.some(function(x){return x.c===c&&x.why===why&&x.at===t}))return;a.push({at:t,c:c,n:name,why:why,p:q.p,y:q.y,src:q.src||''});localStorage.setItem(k,JSON.stringify(a.slice(-50)))}catch(e){}}
+function anomCount(){var n=0;if(D&&D.stocks)for(var c in D.stocks)if(D.stocks[c].liveBad)n++;return n}
 function inSession(){var t=tpeNow();return t.wd>=1&&t.wd<=5&&t.hm>=900&&t.hm<1330}
 function tpeDate(){return new Date(Date.now()+8*3600e3).toISOString().slice(0,10)}
 function tpeNow(){var d=new Date(Date.now()+8*3600e3);return {wd:d.getUTCDay(),hm:d.getUTCHours()*100+d.getUTCMinutes()}}
@@ -313,14 +322,26 @@ function merged(){
   if(MODE!=='live'||!LIVE||!LIVE.ok)return BASE;var tn=tpeNow();if(tn.wd>=1&&tn.wd<=5&&tn.hm<900)return BASE;var ix=LIVE.index.taiex||{}, ld=ix.d||'';
   if(!ld||ld<=BASE.date.replace(/-/g,''))return BASE;      /* 晚上資料已是今天：不覆蓋 */
   var o={};for(var k in BASE)o[k]=BASE[k];o.stocks={};
-  for(var c in BASE.stocks){var s=BASE.stocks[c], q=LIVE.stocks[c];
-    if(q&&isNum(q.p)&&isNum(q.y)&&q.y>0){var n={};for(var k2 in s)n[k2]=s[k2];
-      n.close=q.p;n.chg=q.p-q.y;n.pct=(q.p-q.y)/q.y*100;if(isNum(q.v))n.vol=q.v;
-      if(isNum(s.ma20)){n.up20=q.p>s.ma20;n.offMa20=(q.p/s.ma20-1)*100}if(isNum(s.ma60))n.up60=q.p>s.ma60;if(isNum(s.ma240))n.up240=q.p>s.ma240;
-      o.stocks[c]=n}else o.stocks[c]=s}
+  for(var c in BASE.stocks){var s=BASE.stocks[c], q=LIVE.stocks[c], n={};for(var k2 in s)n[k2]=s[k2];
+    /* 盤中「近20日最高/最低收盤」要把前一個收盤日（BASE）算進窗口 */
+    if(isNum(s.close)){if(isNum(s.lo20))n.lo20=Math.min(s.lo20,s.close);if(isNum(s.hi20))n.hi20=Math.max(s.hi20,s.close)}
+    var bad=liveBad(q,s);
+    if(!bad){LASTGOOD[c]={p:q.p,y:q.y,t:q.t,d:q.d,lim:q.lim}}
+    else if(q){logAnom(c,s.name,bad,q)}
+    var g=bad?LASTGOOD[c]:q;
+    if(g&&(!bad||g.d===ld)){
+      n.close=g.p;n.chg=g.p-g.y;n.pct=(g.p-g.y)/g.y*100;n.lim=g.lim||'';if(!bad&&isNum(q.v))n.vol=q.v;
+      if(isNum(s.ma20)){n.up20=g.p>s.ma20;n.offMa20=(g.p/s.ma20-1)*100}if(isNum(s.ma60))n.up60=g.p>s.ma60;if(isNum(s.ma240))n.up240=g.p>s.ma240}
+    if(bad){
+      /* 防呆：報價異常不顯示假數字。有今天上一筆有效價就暫用，否則顯示昨收；兩種都不算進平均、比大盤、訊號 */
+      n.liveBad=bad;n.lim='';
+      if(g&&g.d===ld){n.pctNote='資料異常，暫用 '+String(g.t).slice(0,5)+' 價';n.pctStale=n.pct}
+      else{n.close=isNum(q&&q.y)?q.y:s.close;n.chg=null;n.pctNote='資料異常，顯示昨收'}
+      n.pct=null}
+    o.stocks[c]=n}
   o.market={};for(var m in BASE.market)o.market[m]=BASE.market[m];
   [['TAIEX','taiex'],['TPEx','otc']].forEach(function(p){var b=BASE.market[p[0]], q=LIVE.index[p[1]];
-    if(b&&q&&isNum(q.p)&&isNum(q.y)){var n={};for(var k3 in b)n[k3]=b[k3];n.close=q.p;n.chg=q.p-q.y;n.pct=(q.p-q.y)/q.y*100;o.market[p[0]]=n}});
+    if(b&&q&&isNum(q.p)&&q.p>0&&isNum(q.y)&&q.y>0&&Math.abs(q.p/q.y-1)<=0.15){var n={};for(var k3 in b)n[k3]=b[k3];n.close=q.p;n.chg=q.p-q.y;n.pct=(q.p-q.y)/q.y*100;o.market[p[0]]=n}});
   o.date=ld.slice(0,4)+'-'+ld.slice(4,6)+'-'+ld.slice(6,8);
   var t=tpeNow();o.live={t:ix.t||'',closed:(ix.t||'')>='13:30'||t.hm>=1335};
   return o}

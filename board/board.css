@@ -207,3 +207,8 @@ tr.row:active td{filter:brightness(.95)}
 .std{display:grid;grid-template-columns:1fr;gap:8px}
 @media (min-width:700px){.std{grid-template-columns:1fr 1fr}}
 .std-i{background:#fff;border-radius:10px;padding:10px 12px;font-size:16px}
+/* 12/14 盤中防呆：報價異常、漲跌停標示 */
+.cell2 small.lv-bad,.cell2 small.lv-lim{display:block;font-size:12px;font-weight:700;margin-top:2px}
+.lv-bad{color:#b45309}
+.cell2 small.lv-bad{background:#fff3cd;border-radius:4px;padding:1px 4px}
+.lv-lim{color:#5b6472}
