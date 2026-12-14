@@ -87,7 +87,7 @@ function ruleHtml(k){var r=RULES[k];return '<b>'+esc(r.n)+'</b><ul>'+r.lv.filter
 /* ---------- 欄位定義：技術面放最重 ---------- */
 function rangeOf(list,key){var v=list.map(function(s){return s[key]}).filter(isNum);return v.length?[Math.min.apply(null,v),Math.max.apply(null,v)]:[0,1]}
 var COLS={
-  today:{h:'今日',sub:'收盤・漲跌',w:22,td:function(s){var p=s.pct;return {html:'<div class="cell2"><b>'+(price(s.close)||'—')+'</b><span class="'+cls(p)+'">'+(pct(p,2)||'—')+'</span>'+(s.liveBad?'<small class="lv-bad">'+esc(s.pctNote||'資料異常')+'</small>':s.lim?'<small class="lv-lim">'+(s.lim==='down'?'跌停':'漲停')+'</small>':'')+'</div>',style:heat(p,6),cls:''}}},
+  today:{h:'今日',sub:'收盤・漲跌',w:22,td:function(s){var p=s.pct;return {html:'<div class="cell2"><b>'+(price(s.close)||'—')+'</b><span class="'+cls(p)+'">'+(pct(p,2)||'—')+'</span>'+(s.liveBad?'<small class="lv-bad">'+esc(s.pctNote||'資料異常')+'</small>':noData(s)?'<small class="lv-bad">收盤資料未到</small>':s.lim?'<small class="lv-lim">'+(s.lim==='down'?'跌停':'漲停')+'</small>':'')+'</div>',style:heat(p,6),cls:''}}},
   spark:{h:'近一年',sub:'週收盤',w:26,td:function(s){return {html:spark(s.spark)}}},
   ma:{h:'均線',sub:'在線上▲ 線下▼',w:17,td:function(s){return {html:maTri(s)}}},
   vr:{h:'量比',sub:'今日÷20日',w:14,rk:'vr',td:function(s){var v=s.vr;return alertWrap({html:isNum(v)?fmt(v,2):NA()},RULES.vr.f(s))}},
@@ -148,7 +148,9 @@ function liveBar(){var bd=BASE.date.slice(5).replace('-','/'), L=D.live;
     return '<div class="lv"><b>盤中即時</b>'+msg+'</div>'}
   var na=anomCount();
   return '<div class="lv"><b>'+(L.closed?'今日收盤':'盤中即時')+'</b>證交所 '+esc(L.t)+' 的價格'+(L.closed?'':'，每分鐘自動更新')+'。只有股價、漲跌、成交量是即時；量比、籌碼、基本面、消息仍是 '+bd+' 收盤資料，晚上 20:00 前換成今天完整資料。'+(na?'<br><span class="lv-bad">'+na+' 檔報價異常，標「資料異常」，不算進平均和比大盤。</span>':'')+'</div>'}
-function stocksOf(g){return g.codes.map(function(c){return D.stocks[c]}).filter(Boolean)}
+function stocksOf(g){return g.codes.filter(function(c){return /^[0-9]{4}[0-9A-Z]{0,2}$/.test(c)}).map(function(c){return D.stocks[c]}).filter(function(s){return s&&s.name})}
+function noData(s){return !isNum(s.close)||!isNum(s.pct)}
+function naNote(ss){var n=ss.filter(function(s){return noData(s)&&!s.liveBad}).length;return n?'<span class="lv-bad">'+(n===ss.length?'收盤資料未到':n+' 檔收盤資料未到')+'</span>':''}
 function avg(a){a=a.filter(isNum);return a.length?a.reduce(function(x,y){return x+y},0)/a.length:null}
 
 function overview(){
@@ -165,12 +167,12 @@ function overview(){
       var ups=ss.filter(function(s){return s.pct>0}).length, dns=ss.filter(function(s){return s.pct<0}).length;
       var on20=ss.filter(function(s){return s.up20===true}).length, has20=ss.some(function(s){return typeof s.up20==='boolean'});
       var tiles=ss.slice().sort(function(x,y){return (y.pct||-99)-(x.pct||-99)}).map(function(s){
-        return '<div class="tile" style="'+(heat(s.pct,6)||'background:#f1f2f4')+'"><div class="t-n">'+badges(s)+esc(s.name)+'</div><div class="t-p">'+(pct(s.pct,1)||'—')+'</div></div>'}).join('');
+        return '<div class="tile" style="'+(heat(s.pct,6)||'background:#f1f2f4')+'"><div class="t-n">'+badges(s)+esc(s.name)+'</div><div class="t-p">'+(noData(s)&&!s.liveBad?'<small class="t-na">資料未到</small>':(pct(s.pct,1)||'—'))+'</div></div>'}).join('');
       var sg=ss.map(function(s){var x=signals(s);return x.length?'<b>'+esc(s.name)+'</b> '+x.map(function(y){return '<span class="sg-'+y[0]+'">'+esc(y[1])+'</span>'}).join('、'):''}).filter(Boolean);
       h+='<a class="gc" style="--c:'+esc(g.color)+'" href="#g='+encodeURIComponent(g.id)+'" id="g-'+esc(g.id)+'">'+
         '<div class="gc-h">'+(kd[1]==='industry'?'<span class="gc-rk">'+(gi+1)+'</span>':'')+'<span class="gc-name">'+esc(g.name)+'</span><span class="gc-n">'+ss.length+' 檔</span>'+
         '<span class="gc-avg"><b class="'+cls(a)+'">'+(pct(a,2)||'—')+'</b><small>平均漲跌</small></span></div>'+
-        '<div class="gc-meta"><span>漲 <b class="up">'+ups+'</b>　跌 <b class="dn">'+dns+'</b></span>'+
+        '<div class="gc-meta"><span>漲 <b class="up">'+ups+'</b>　跌 <b class="dn">'+dns+'</b></span>'+naNote(ss)+(g.note?'<span class="gc-note">'+esc(g.note)+'</span>':'')+
         (has20?'<span>站上月線 <b>'+on20+'</b>/'+ss.length+'</span>':'')+(isNum(a)&&isNum(txp)?'<span>比大盤 <b class="'+cls(a-txp)+'">'+pct(a-txp,2)+'</b></span>':'')+'</div>'+
         '<div class="gc-tiles">'+tiles+'</div>'+(sg.length?'<div class="gc-sig">訊號：'+sg.slice(0,4).join('；')+(sg.length>4?'；…等 '+sg.length+' 檔':'')+'</div>':'')+'<span class="gc-go">看全部指標 ›</span></a>';
     });
@@ -192,7 +194,7 @@ function groupPage(g,fk,sk){
   var wide=WIDE(), show=wide?fs:[fk];
   var h='<button class="gp-back" onclick="location.hash=\'\'">‹ 回族群總表</button>';
   var ga=avg(ss.map(function(s){return s.pct})), tx=(D.market||{}).TAIEX||{};
-  h+='<div class="gp-sum"><span>平均 <b class="'+cls(ga)+'">'+(pct(ga,2)||'—')+'</b></span><span>比大盤 <b class="'+cls(ga-tx.pct)+'">'+(isNum(ga)&&isNum(tx.pct)?pct(ga-tx.pct,2):'—')+'</b></span><span>站上月線 <b>'+ss.filter(function(s){return s.up20===true}).length+'</b>/'+ss.length+'</span></div>';
+  h+='<div class="gp-sum"><span>平均 <b class="'+cls(ga)+'">'+(pct(ga,2)||'—')+'</b></span><span>比大盤 <b class="'+cls(ga-tx.pct)+'">'+(isNum(ga)&&isNum(tx.pct)?pct(ga-tx.pct,2):'—')+'</b></span><span>站上月線 <b>'+ss.filter(function(s){return s.up20===true}).length+'</b>/'+ss.length+'</span>'+naNote(ss)+(g.note?'<span class="gc-note">'+esc(g.note)+'</span>':'')+'</div>';
   h+='<div class="gp-sort">排序：'+Object.keys(SORTS).map(function(k){return '<button data-s="'+k+'" class="'+(k===sk?'on':'')+'">'+SORTS[k].n+'</button>'}).join('')+'</div>';
   if(!wide)h+='<div class="gp-tabs" role="tablist">'+fs.map(function(k){var f=FACETS[k];return '<button class="gp-tab'+(k===fk?' on':'')+'" data-f="'+k+'" role="tab">'+(f.star?'<span class="star">★</span>':'')+esc(f.name)+'</button>'}).join('')+'</div>';
   var cols=[], grpRow='';
