@@ -223,3 +223,7 @@ tr.row:active td{filter:brightness(.95)}
 .rv-bn.off{background:#fdecec;color:#8a1c1c;border:1px solid #f3c2c2}
 .rv-bn.on{background:#e8f6ee;color:#14532d;border:1px solid #b7e3c7}
 .gc-rv{padding:0 12px 6px;font-size:14px;font-weight:700;color:#8a1c1c}
+
+/* 營收訊號：前 10 名以外收合 */
+.tw:not(.all) tr.rv-more{display:none}
+.rv-tog{display:block;width:100%;margin:10px 0;padding:14px;border:1px solid #d5dae3;border-radius:12px;background:#fff;font-size:18px;font-weight:700;color:#1f2937}
