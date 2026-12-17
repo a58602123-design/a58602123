@@ -173,8 +173,9 @@ function overview(){
       var ss=stocksOf(g), a=avg(ss.map(function(s){return s.pct}));
       var ups=ss.filter(function(s){return s.pct>0}).length, dns=ss.filter(function(s){return s.pct<0}).length;
       var on20=ss.filter(function(s){return s.up20===true}).length, has20=ss.some(function(s){return typeof s.up20==='boolean'});
-      var tiles=ss.slice().sort(function(x,y){return (y.pct||-99)-(x.pct||-99)}).map(function(s){
-        return '<div class="tile" style="'+(heat(s.pct,6)||'background:#f1f2f4')+'"><div class="t-n">'+badges(s)+esc(s.name)+'</div><div class="t-p">'+(s.liveLate==='wait'?'<small class="t-na">即時未到</small>':noData(s)&&!s.liveBad?'<small class="t-na">資料未到</small>':(pct(s.pct,1)||'—')+(s.liveLate==='late'?'<small class="t-late">延遲</small>':''))+'</div></div>'}).join('');
+      var rv=g.kind==='revenue'&&ss.length>10, tl=rv?ss.slice().sort(function(x,y){return ((y.revsig||{}).sur||-99)-((x.revsig||{}).sur||-99)}).slice(0,10):ss.slice().sort(function(x,y){return (y.pct||-99)-(x.pct||-99)});
+      var tiles=tl.map(function(s){
+        return '<div class="tile" style="'+(heat(s.pct,6)||'background:#f1f2f4')+'"><div class="t-n">'+badges(s)+esc(s.name)+'</div><div class="t-p">'+(s.liveLate==='wait'?'<small class="t-na">即時未到</small>':noData(s)&&!s.liveBad?'<small class="t-na">資料未到</small>':(pct(s.pct,1)||'—')+(s.liveLate==='late'?'<small class="t-late">延遲</small>':''))+'</div></div>'}).join('')+(rv?'<div class="tile t-more"><div class="t-n">驚喜分數前 10</div><div class="t-p"><small>另 '+(ss.length-10)+' 檔收合</small></div></div>':'');
       var sg=ss.map(function(s){var x=signals(s);return x.length?'<b>'+esc(s.name)+'</b> '+x.map(function(y){return '<span class="sg-'+y[0]+'">'+esc(y[1])+'</span>'}).join('、'):''}).filter(Boolean);
       h+='<a class="gc" style="--c:'+esc(g.color)+'" href="#g='+encodeURIComponent(g.id)+'" id="g-'+esc(g.id)+'">'+
         '<div class="gc-h">'+(kd[1]==='industry'?'<span class="gc-rk">'+(gi+1)+'</span>':'')+'<span class="gc-name">'+esc(g.name)+'</span><span class="gc-n">'+ss.length+' 檔</span>'+
@@ -212,9 +213,11 @@ function groupPage(g,fk,sk){
   h+='<div class="tw"><table class="tbl c'+Math.min(cols.length,5)+'">'+colg+'<thead><tr class="grp"><th style="background:#fff;border:0"></th>'+grpRow+'</tr><tr><th style="text-align:left;padding-left:14px">公司</th>'+
     cols.map(function(c){return '<th>'+esc(COLS[c].h)+infoBtn(COLS[c].rk)+'<small>'+esc(COLS[c].subf?COLS[c].subf(ss):COLS[c].sub)+'</small></th>'}).join('')+'</tr></thead><tbody>';
   var so=SORTS[sk]||SORTS.def;ss=ss.slice().sort(so.f);
-  ss.forEach(function(s){
+  /* 營收訊號：預設只突出驚喜分數前 10 名，其餘收合（尾大師 12/17 23:29「档数太多了」） */
+  var rvTop=g.kind==='revenue'&&ss.length>10;if(rvTop&&sk==='def')ss.sort(function(a,b){return ((b.revsig||{}).sur||-99)-((a.revsig||{}).sur||-99)});
+  ss.forEach(function(s,i){
     var pt=(s.picks||[])[0];
-    h+='<tr class="row" data-code="'+esc(s.code)+'"><td class="nm" style="--c:'+esc(g.color)+'"><b>'+badges(s)+esc(s.name)+'</b><small>'+esc(s.code)+(s.market?'<span class="mkt">'+esc(s.market==='上櫃'?'櫃':'市')+'</span>':'')+'</small>'+(pt&&!wide?'<span class="ptag">'+esc(pt.pattern.replace(/（.*?）/g,''))+'</span>':'')+(signals(s).length?'<div class="sigs">'+sigTags(s)+'</div>':'')+'</td>'+
+    h+='<tr class="row'+(rvTop&&i>=10?' rv-more':'')+'" data-code="'+esc(s.code)+'"><td class="nm" style="--c:'+esc(g.color)+'"><b>'+badges(s)+esc(s.name)+'</b><small>'+esc(s.code)+(s.market?'<span class="mkt">'+esc(s.market==='上櫃'?'櫃':'市')+'</span>':'')+'</small>'+(pt&&!wide?'<span class="ptag">'+esc(pt.pattern.replace(/（.*?）/g,''))+'</span>':'')+(signals(s).length?'<div class="sigs">'+sigTags(s)+'</div>':'')+'</td>'+
       cols.map(function(c){var r=COLS[c].td(s,ss)||{};return '<td'+(r.cls?' class="'+r.cls+'"':'')+(r.style?' style="'+r.style+'"':'')+'>'+(r.html==null?NA():r.html)+'</td>'}).join('')+'</tr>';
   });
   var tx=(D.market||{}).TAIEX;
@@ -222,6 +225,7 @@ function groupPage(g,fk,sk){
       var ok={today:1,spark:1,ma:1,ytd:1,off:1,r20:1,offma:1}[c];var r=ok?COLS[c].td(tx,[tx]):{html:NA()};
       return '<td'+(r.style?' style="'+r.style+'"':'')+'>'+(r.html||NA())+'</td>'}).join('')+'</tr>'}
   h+='</tbody></table></div>';
+  if(rvTop)h+='<button class="rv-tog" onclick="var t=this.previousElementSibling,o=t.classList.toggle(\'all\');this.textContent=o?\'收合，只看前 10 名\':\'顯示其餘 '+(ss.length-10)+' 檔\'">顯示其餘 '+(ss.length-10)+' 檔</button>';
   if(!D.hasIndicators)h+='<p class="bd-sub" style="color:#7b8494;margin:8px 4px">「—」＝今天的均線、法人、營收等指標還沒彙整進來，彙整後自動補上。</p>';
   return h;
 }
