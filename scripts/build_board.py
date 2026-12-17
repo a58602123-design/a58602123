@@ -5,6 +5,7 @@
 輸入資料夾裡放（檔名固定，從 Drive 讀出後存成 UTF-8）：
   收盤.csv、大盤開關.csv、多頭雙榜.csv、搜股2.csv（可無）、空頭.csv（空頭分析總表轉成的 CSV，可無）、
   看板指標.csv（小主機產的技術/籌碼/基本面指標，可無；沒有時網頁那些欄顯示「—」）
+  營收訊號.csv（scripts/revenue_signal.py 從月營收檔算的 R1＋R2A＋R3 三條全中名單，可無）
   股期.csv（Drive 每日報告資料 最上層 股期保證金_最新.csv；選股名單和追蹤族群都只留有股票期貨的個股）
   twse.csv、tpex.csv（小主機抓的上市、上櫃全市場收盤，欄位 code,name,o,h,l,c,chg,vol；可無）
 持股資料一律不讀、不輸出。
@@ -156,6 +157,20 @@ def main(src, ymd):
             g['codes'].append(r['代號'])
         groups[g['id']] = g; order.insert(1 if '多頭名單' in groups else 0, g['id'])
 
+    # 12/17 22:48 尾大師選卡「加一頁，先監控」：營收訊號提前關注＝R1＋R2A＋R3 三條全中、有股票期貨的個股。
+    # 營收訊號.csv 由 scripts/revenue_signal.py 每晚從月營收檔算（新月份營收公布齊了就自動換月）。
+    revsig = rd(os.path.join(src, '營收訊號.csv'))
+    if revsig:
+        g = {'id': '營收訊號', 'name': '營收訊號提前關注', 'kind': 'revenue', 'color': '#b45309', 'codes': [],
+             'month': revsig[0].get('營收年月', '')}
+        for r in revsig:
+            if not is_code(r.get('代號')): continue
+            s = base(r['代號'], r['名稱'], r.get('市場', ''))
+            if s.get('close') is None: s['close'] = num(r.get('收盤'))
+            s['revsig'] = {'ym': r.get('營收年月', ''), 'yoy': num(r.get('年增率%')), 'sur': num(r.get('驚喜分數'))}
+            g['codes'].append(r['代號'])
+        groups[g['id']] = g; order.insert(2 if '空頭&狂飆' in groups else 1, g['id'])
+
     # 12/17 尾大師：選股名單（多頭名單、空頭&狂飆）只列有股票期貨的個股；21:39 追蹤族群（NAND、CPO…）也一樣。
     # 標的清單＝空頭&狂飆每日產的 股期保證金_最新.csv（期交所交易標的清單＋保證金），「代號」欄是標的證券代號。
     # 清單沒到就不濾，但在名單備註寫明，終端機也印警告（不用舊清單硬濾）。
@@ -169,7 +184,9 @@ def main(src, ymd):
             continue
         drop = [c for c in g['codes'] if c not in stf]
         g['codes'] = [c for c in g['codes'] if c in stf]
-        if drop:
+        if drop and g.get('kind') == 'revenue':
+            g['note'] = join_note(g.get('note'), '三條全中 %d 檔，其中 %d 檔沒有股票期貨，不列入' % (len(drop) + len(g['codes']), len(drop)))
+        elif drop:
             g['note'] = join_note(g.get('note'), '沒有股票期貨，不列入：' + '、'.join(stocks[c]['name'] + ' ' + c for c in drop))
     # 消息面：小主機產的重大訊息＋新聞（每則有日期、來源）
     for r in news_rows:
