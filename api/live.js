@@ -60,20 +60,34 @@ async function handler(req, res) {
   const items = raw.split(',').filter(x => /^[to]\d{4,6}[A-Z]?$/.test(x)).slice(0, 120);
   const ex = ['tse_t00.tw', 'otc_o00.tw'].concat(items.map(x => (x[0] === 't' ? 'tse_' : 'otc_') + x.slice(1) + '.tw'));
   const out = { ok: false, fetched: new Date().toISOString(), stocks: {}, index: {}, anomalies: 0 };
-  try {
-    for (let i = 0; i < ex.length; i += 50) {
-      const url = MIS + '?json=1&delay=0&ex_ch=' + encodeURIComponent(ex.slice(i, i + 50).join('|')) + '&_=' + Date.now();
-      const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Referer: 'https://mis.twse.com.tw/stock/index.jsp' }, signal: AbortSignal.timeout(8000) });
-      if (!r.ok) throw new Error('MIS ' + r.status);
-      const j = await r.json();
-      for (const m of j.msgArray || []) {
-        const rec = quote(m);
-        if (rec.bad) out.anomalies++;
-        if (m.c === 't00') out.index.taiex = rec; else if (m.c === 'o00') out.index.otc = rec; else out.stocks[m.c] = rec;
-      }
+  /* 12/17 修：證交所一次查 20 檔以上常超過 8 秒（實測 22 檔逾時、12 檔正常），而且一批失敗整頁就沒資料。
+   * 改成每批 10 檔、同時送、每批逾時 6 秒重試一次；有一批成功就回 ok，失敗的批次列在 failed。 */
+  async function batch(list) {
+    const url = MIS + '?json=1&delay=0&ex_ch=' + encodeURIComponent(list.join('|')) + '&_=' + Date.now();
+    let err;
+    for (let k = 0; k < 2; k++) {
+      try {
+        const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Referer: 'https://mis.twse.com.tw/stock/index.jsp' }, signal: AbortSignal.timeout(6000) });
+        if (!r.ok) throw new Error('MIS ' + r.status);
+        return (await r.json()).msgArray || [];
+      } catch (e) { err = e; }
     }
-    out.ok = true;
-  } catch (e) { out.error = String(e.message || e); }
+    throw err;
+  }
+  const groups = [];
+  for (let i = 0; i < ex.length; i += 10) groups.push(ex.slice(i, i + 10));
+  const results = await Promise.allSettled(groups.map(batch));
+  const failed = [];
+  results.forEach((r, i) => {
+    if (r.status !== 'fulfilled') { failed.push(groups[i].map(x => x.slice(4, -3)).join(',')); out.error = String((r.reason && r.reason.message) || r.reason); return; }
+    for (const m of r.value) {
+      const rec = quote(m);
+      if (rec.bad) out.anomalies++;
+      if (m.c === 't00') out.index.taiex = rec; else if (m.c === 'o00') out.index.otc = rec; else out.stocks[m.c] = rec;
+    }
+  });
+  out.ok = failed.length < groups.length;
+  if (failed.length) { out.failed = failed; console.warn('[live-failed]', JSON.stringify({ failed, error: out.error })); }
   res.setHeader('Cache-Control', out.ok ? 'public, s-maxage=30, stale-while-revalidate=30' : 'no-store');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.status(out.ok ? 200 : 502).send(JSON.stringify(out));
