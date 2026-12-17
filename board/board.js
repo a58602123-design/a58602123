@@ -318,6 +318,8 @@ function logAnom(c,name,why,q){try{var k='bd-anom',a=JSON.parse(localStorage.get
   if(a.some(function(x){return x.c===c&&x.why===why&&x.at===t}))return;a.push({at:t,c:c,n:name,why:why,p:q.p,y:q.y,src:q.src||''});localStorage.setItem(k,JSON.stringify(a.slice(-50)))}catch(e){}}
 function anomCount(){var n=0;if(D&&D.stocks)for(var c in D.stocks)if(D.stocks[c].liveBad)n++;return n}
 function inSession(){var t=tpeNow();return t.wd>=1&&t.wd<=5&&t.hm>=900&&t.hm<1330}
+/* 平日 09:00 後，晚上資料還沒換成今天前，預設看即時（收盤後就是今天收盤價），不停在昨天的收盤 */
+function liveDefault(){var t=tpeNow();return inSession()||(t.wd>=1&&t.wd<=5&&t.hm>=900&&BASE&&BASE.date<tpeDate())}
 function tpeDate(){return new Date(Date.now()+8*3600e3).toISOString().slice(0,10)}
 function tpeNow(){var d=new Date(Date.now()+8*3600e3);return {wd:d.getUTCDay(),hm:d.getUTCHours()*100+d.getUTCMinutes()}}
 function merged(){
@@ -355,6 +357,6 @@ function schedule(){clearInterval(liveTimer);var t=tpeNow();
   if(MODE==='live'&&t.wd>=1&&t.wd<=5&&t.hm>=855&&t.hm<1340)liveTimer=setInterval(function(){if(!document.hidden)pollLive()},60000)}
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&BASE&&MODE==='live'){pollLive();schedule()}});
 function setMode(m){MODE=m;var y=W.scrollY;D=merged();render();W.scrollTo(0,y);if(m==='live'){pollLive();schedule()}else clearInterval(liveTimer)}
-fetch('/board/data/latest.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){BASE=j;D=j;MODE=inSession()?'live':'close';render();W.scrollTo(0,0);if(MODE==='live'){pollLive();schedule()}})
+fetch('/board/data/latest.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){BASE=j;D=j;MODE=liveDefault()?'live':'close';render();W.scrollTo(0,0);if(MODE==='live'){pollLive();schedule()}})
   .catch(function(){$('bd-main').innerHTML='<p class="bd-loading">資料讀取失敗，請稍後重新整理。</p>'});
 })();
