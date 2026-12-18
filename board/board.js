@@ -154,7 +154,7 @@ var FACETS={
   box:{name:'訊號',grp:'3年箱子突破・營收・法人',cols:['today','bx','rym','f5']},
   teacher:{name:'老師',grp:'老師推薦・線型',cols:['today','tch','nz']}
 };
-function facetsFor(g){var f=['tech','pos','vol','chip','fund','news'];if(g.kind==='long')f.unshift('long');if(g.kind==='short')f.unshift('short');if(g.kind==='revenue')f.unshift('revenue');if(g.kind==='box')f.unshift('box');if(g.kind==='teacher')f.unshift('teacher');return f}
+function facetsFor(g){var f=['tech','pos','vol','chip','fund'];/* 12/18 22:43 尾大師：新聞不用抓了 → 消息面整個拿掉 */if(g.kind==='long')f.unshift('long');if(g.kind==='short')f.unshift('short');if(g.kind==='revenue')f.unshift('revenue');if(g.kind==='box')f.unshift('box');if(g.kind==='teacher')f.unshift('teacher');return f}
 function tchBanner(g){var ss=stocksOf(g).concat(noStfOf(g)), hot=ss.filter(function(s){return recAlerts(s).some(function(x){return x[0]==='hot'})}), wt=ss.filter(function(s){return recAlerts(s).some(function(x){return x[0]==='wait'})});
   function nm(s){return '<b>'+(recN(s)>=2?'⭐':'')+esc(s.name)+' '+esc(s.code)+'</b>'+recTags(s)}
   return '<div class="rv-bn tch"><b>老師推薦・特別提醒</b>'+(hot.length?'<div class="tch-hot">'+hot.map(nm).join('<br>')+'</div>':'今天沒有 N 字再突破或開始飆漲。')+(wt.length?'<div class="tch-wait">'+wt.map(nm).join('<br>')+'</div>':'')+
@@ -316,8 +316,6 @@ function detail(s,g){
   h+='<h3 class="dt-h">基本面<small class="dt-hs">紅＝好、綠＝差</small></h3><div class="kvs">'+kv('本益比',isNum(s.pe)?fmt(s.pe,1):null,gs(gp),gp[1]||'近四季')+kv('股價淨值比',isNum(s.pb)?fmt(s.pb,2):null)+kv('殖利率',isNum(s.dy)?fmt(s.dy,2)+'%':null)+kv('市值',isNum(s.mcap)?(s.mcap>=10000?fmt(s.mcap/10000,2)+'兆':fmt(s.mcap,0)+'億'):null)+
      kv('月營收年增',pct(s.revYoY),gs(gr),(s.revMonth?s.revMonth.slice(0,4)+'/'+s.revMonth.slice(4)+' ':'')+gr[1])+kv('累計營收年增',pct(s.revCumYoY),heat(s.revCumYoY,100))+kv('毛利率',isNum(s.gm)?fmt(s.gm,1)+'%':null,gs(gq),gq[1]||'今年前三季')+kv('營益率',isNum(s.om)?fmt(s.om,1)+'%':null,'','今年前三季')+
      kv('今年累計 EPS',isNum(s.eps)?fmt(s.eps,2):null)+kv('EPS 年增',pct(s.epsYoY),gs(ge),'累計同期 '+ge[1])+'</div>';
-  var ns=s.news||[];
-  h+='<h3 class="dt-h">消息面</h3><div class="nws">'+(ns.length?ns.map(function(x){return '<div class="nw-i"><div class="nw-m">'+esc(x.d)+'・'+esc(x.cat)+'・'+esc(x.src)+'</div>'+(x.url?'<a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.t)+' ›</a>':'<span>'+esc(x.t)+'</span>')+'</div>'}).join(''):'<div class="nw-i na">近兩週沒有重大訊息或新聞</div>')+'</div>';
   return h;
 }
 function legend(){

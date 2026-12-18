@@ -153,7 +153,8 @@ def main(src, ymd):
     sg2 = rd(os.path.join(src, '搜股2.csv'))
     short = rd(os.path.join(src, '空頭.csv')) or short_from_md(os.path.join(src, '空頭分析.md'))
     ind = {r['代號']: r for r in rd(os.path.join(src, '看板指標.csv')) if r.get('代號')}
-    news_rows = rd(os.path.join(src, '看板消息.csv')) + rd(os.path.join(src, '看板新聞.csv'))
+    # 12/18 22:43 尾大師：「新闻不用抓了，抓着也不是我想要看的。」→ 不讀看板消息／看板新聞，也不從空頭分析的新聞面補
+    news_rows = []
 
     stocks, groups, order = {}, {}, []
     market = {}
@@ -317,24 +318,6 @@ def main(src, ymd):
         s = stocks.get(r.get('代號'))
         if s is None: continue
         s['revM'] = {'ym': r.get('營收年月', ''), 'yoy': num(r.get('年增率%')), 'mom': num(r.get('月增率%'))}
-    # 消息面：小主機產的重大訊息＋新聞（每則有日期、來源）
-    for r in news_rows:
-        s = stocks.get(r.get('代號'))
-        if s is None or not r.get('標題'): continue
-        if not_news(r): continue
-        url = r.get('連結', '')
-        s.setdefault('news', []).append({'d': r.get('日期') or r.get('日期(YYYY-MM-DD)', ''), 'cat': r.get('類別', ''), 't': r['標題'], 'src': r.get('來源', ''),
-                                         'url': url if url.startswith(('https://', 'http://')) else ''})
-    for r in short:
-        s = stocks.get(r['代號'])
-        txt = (r.get('新聞面') or '').strip()
-        if s is None or not txt or txt == '無' or s.get('news'): continue
-        for chunk in re.split(r'(?=\d{2}-\d{2} )', txt):
-            m = re.match(r'(\d{2}-\d{2}) (.+)（([^（）]+)）\s*$', chunk.strip())
-            if m:
-                s.setdefault('news', []).append({'d': ymd[:4] + '-' + m.group(1), 'cat': '新聞', 't': m.group(2).strip(), 'src': m.group(3), 'url': ''})
-    for s in stocks.values():
-        if s.get('news'): s['news'].sort(key=lambda n: n['d'], reverse=True)
 
     apply_ind(stocks, market, ind)
 
