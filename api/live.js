@@ -59,7 +59,7 @@ async function handler(req, res) {
   const raw = String((req.query && req.query.c) || '');
   const items = raw.split(',').filter(x => /^[to]\d{4,6}[A-Z]?$/.test(x)).slice(0, 120);
   const ex = ['tse_t00.tw', 'otc_o00.tw'].concat(items.map(x => (x[0] === 't' ? 'tse_' : 'otc_') + x.slice(1) + '.tw'));
-  const out = { ok: false, fetched: new Date().toISOString(), stocks: {}, index: {}, anomalies: 0 };
+  const out = { ok: false, fetched: new Date().toISOString(), region: process.env.VERCEL_REGION || '', stocks: {}, index: {}, anomalies: 0 };
   /* 12/17 修：證交所一次查 20 檔以上常超過 8 秒（實測 22 檔逾時、12 檔正常），而且一批失敗整頁就沒資料。
    * 改成每批 10 檔、同時送、每批逾時 6 秒重試一次；有一批成功就回 ok，失敗的批次列在 failed。 */
   async function batch(list) {
@@ -88,7 +88,8 @@ async function handler(req, res) {
   });
   out.ok = failed.length < groups.length;
   if (failed.length) { out.failed = failed; console.warn('[live-failed]', JSON.stringify({ failed, error: out.error })); }
-  res.setHeader('Cache-Control', out.ok ? 'public, s-maxage=30, stale-while-revalidate=30' : 'no-store');
+  /* 12/18：有批次沒回的「不完整」結果只快取 5 秒，讓網頁 8 秒後的補抓能拿到新的一輪；完整結果照舊快取 30 秒 */
+  res.setHeader('Cache-Control', !out.ok ? 'no-store' : failed.length ? 'public, s-maxage=5' : 'public, s-maxage=30, stale-while-revalidate=30');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.status(out.ok ? 200 : 502).send(JSON.stringify(out));
 }
