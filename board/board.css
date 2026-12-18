@@ -301,3 +301,17 @@ tr.rv-tog-row td{padding:0 6px;background:#fff}
 .fk{margin-left:auto;display:inline-flex;gap:6px}
 .fk a{font-size:14px;font-weight:700;padding:4px 10px;border-radius:8px;background:#1f2937;color:#fff;text-decoration:none}
 .fd-say{font-size:15px;color:var(--ink2);line-height:1.45;margin-top:4px}
+
+/* 記分板（12/19） */
+.sb-note{color:var(--mute);font-size:15px;margin:6px 4px 10px;line-height:1.5}
+.sb-sec{font-size:17px;font-weight:700;margin:12px 4px 6px;color:var(--mute)}
+.sb-card{background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.sb-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.sb-h b{font-size:21px}
+.sb-verd{font-size:14px;font-weight:700;padding:3px 10px;border-radius:999px}
+.sb-verd.ok{background:#fde2e2;color:#b42318}.sb-verd.mid{background:#fff1d6;color:#8a5a00}.sb-verd.bad{background:#dff3e6;color:#11743f}
+.sb-t{width:100%;border-collapse:collapse;font-size:18px;font-variant-numeric:tabular-nums}
+.sb-t th{font-size:14px;color:var(--mute);font-weight:600;text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}
+.sb-t td{text-align:right;padding:7px 6px;border-bottom:1px solid var(--line)}
+.sb-t th:first-child,.sb-t td:first-child{text-align:left;white-space:nowrap}
+.sb-t td.sb-rnd{font-size:15px;color:var(--mute);line-height:1.3}

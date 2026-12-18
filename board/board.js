@@ -333,8 +333,8 @@ function render(){
   if(g&&g.kind==='box'&&!q.get('f'))fk='box';
   if(g&&g.kind==='teacher'&&!q.get('f'))fk='teacher';
   var dd=new Date(D.date+'T12:00:00+08:00');$('bd-date').textContent=(+D.date.slice(5,7))+'/'+(+D.date.slice(8,10))+'（'+'日一二三四五六'[dd.getUTCDay()]+'）'+(D.live?(D.live.closed?'收盤（即時）':'盤中 '+D.live.t.slice(0,5)):'收盤');
-  var isFeed=q.get('v')==='feed';
-  $('bd-pills').innerHTML='<a class="bd-pill'+(g||isFeed?'':' on')+'" href="#">總表</a><a class="bd-pill'+(isFeed?' on':'')+'" href="#v=feed">新資訊</a>'+D.groups.map(function(x){return '<a class="bd-pill'+(g&&g.id===x.id?' on':'')+'" href="#g='+encodeURIComponent(x.id)+'">'+esc(x.name)+'</a>'}).join('');
+  var isFeed=q.get('v')==='feed', isScore=q.get('v')==='score';
+  $('bd-pills').innerHTML='<a class="bd-pill'+(g||isFeed||isScore?'':' on')+'" href="#">總表</a><a class="bd-pill'+(isFeed?' on':'')+'" href="#v=feed">新資訊</a><a class="bd-pill'+(isScore?' on':'')+'" href="#v=score">記分板</a>'+D.groups.map(function(x){return '<a class="bd-pill'+(g&&g.id===x.id?' on':'')+'" href="#g='+encodeURIComponent(x.id)+'">'+esc(x.name)+'</a>'}).join('');
   var bd0=BASE?BASE.date:D.date, dw=new Date(bd0+'T12:00:00+08:00');
   $('bd-mode').innerHTML=['close','live'].map(function(m){return '<button class="bd-md'+(MODE===m?' on':'')+'" data-m="'+m+'">'+(m==='close'?'收盤 '+(+bd0.slice(5,7))+'/'+(+bd0.slice(8,10))+'（'+'日一二三四五六'[dw.getUTCDay()]+'）':'盤中即時')+'</button>'}).join('');
   if(HIST)$('bd-mode').innerHTML='<button class="bd-md on">看 '+(+HIST.slice(5,7))+'/'+(+HIST.slice(8,10))+'（'+'日一二三四五六'[dw.getUTCDay()]+'）舊看板</button><button class="bd-md" data-m="live">回到最新</button>';
@@ -342,7 +342,12 @@ function render(){
   hb.innerHTML=HDATES.length?histBar():'';bindHist();
   Array.prototype.forEach.call(document.querySelectorAll('.bd-md[data-m]'),function(b){b.onclick=function(){setMode(b.getAttribute('data-m'))}});
   var sc=q.get('c'), st=sc&&D.stocks[sc];
-  if(isFeed&&!st){
+  if(isScore&&!st){
+    $('bd-title').textContent='記分板';
+    $('bd-sub').textContent='各組選出來的股票，之後 3／5／10 天真的有沒有比隨便買好';
+    $('bd-main').innerHTML=scorePage();
+    if(!SCORE)loadScore();
+  }else if(isFeed&&!st){
     $('bd-title').textContent='新資訊';
     $('bd-sub').textContent='老師影片、FB 粉專的解讀與重點圖・新的在上面';
     $('bd-main').innerHTML=feedPage();
@@ -451,6 +456,25 @@ function schedule(){clearInterval(liveTimer);var t=tpeNow();
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&BASE&&MODE==='live'){pollLive();schedule()}});
 /* 12/18 尾大師：要能選日期看以前的看板。歷史在 /board/data/hist/YYYY-MM-DD.json，清單 hist/index.json。
    看舊日期時只顯示當天收盤、不接盤中即時；按「回到最新」或選「最新」回來。 */
+/* 12/19 尾大師選卡「上看板」：記分板＝各組入選後 3／5／10 個交易日的勝率、扣成本平均，和隨便買並排（scoreboard.py 產 scoreboard.json） */
+var SCORE=null;
+function loadScore(){fetch('/board/data/scoreboard.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){SCORE=j;if(/v=score/.test(location.hash))render()}).catch(function(){SCORE={back:[],live:[],err:1};if(/v=score/.test(location.hash))render()})}
+function scoreTable(rows,stf){
+  var gs=[];rows.forEach(function(r){if(r.股期===stf&&gs.indexOf(r.組)<0)gs.push(r.組)});
+  if(!gs.length)return '';
+  return '<div class="sb-sec">'+(stf==='有股期'?'股票期貨':'一般個股')+'</div>'+gs.map(function(gn){
+    var rs=rows.filter(function(r){return r.組===gn&&r.股期===stf}).sort(function(a,b){return a.天-b.天});
+    var win=rs.filter(function(r){return r.平均>r.隨便買平均&&r.勝率>r.隨便買勝率}).length; /* 平均和勝率都要贏才算贏 */
+    return '<div class="sb-card"><div class="sb-h"><b>'+esc(gn)+'</b><span class="sb-verd '+(win===rs.length?'ok':win?'mid':'bad')+'">'+(win===rs.length?'勝率、平均都贏隨便買':win?'只有部分天數贏':'沒有贏隨便買')+'</span></div>'+
+      '<table class="sb-t"><thead><tr><th>抱</th><th>勝率</th><th>平均</th><th>隨便買</th><th>筆數</th></tr></thead><tbody>'+rs.map(function(r){
+        return '<tr><td>'+r.天+' 天</td><td>'+fmt(r.勝率,1)+'%</td><td class="'+cls(r.平均)+'">'+pct(r.平均,2)+'</td><td class="sb-rnd">'+fmt(r.隨便買勝率,1)+'%<br><span class="'+cls(r.隨便買平均)+'">'+pct(r.隨便買平均,2)+'</span></td><td>'+fmt(r.n,0)+'</td></tr>'}).join('')+'</tbody></table></div>'}).join('')}
+function scorePage(){
+  if(!SCORE)return '<p class="bd-loading">記分板載入中…</p>';
+  if(SCORE.err)return '<p class="bd-loading">記分板暫時讀不到，等一下再試。</p>';
+  return '<p class="sb-note">'+esc(SCORE.note)+'</p>'+
+    '<div class="sec-h"><h2>十年回補</h2><small>'+esc(SCORE.range)+'・照現在的條件往回算</small></div>'+scoreTable(SCORE.back,'有股期')+scoreTable(SCORE.back,'沒股期')+
+    '<div class="sec-h"><h2>實際紀錄</h2><small>'+esc(SCORE.live_range)+'・看板真的列出來的股票，筆數還少</small></div>'+scoreTable(SCORE.live,'有股期')+scoreTable(SCORE.live,'沒股期')+
+    '<p class="sb-note">多頭名單、空頭&狂飆的選股程式不在這裡，只有實際紀錄、沒有十年回補。資料更新 '+esc(SCORE.built)+'。</p>'}
 /* 12/18 22:49 尾大師：整理出來的新資訊，有空點進 app 就看得到 → 新資訊頁（scripts/build_feed.py 每晚產 feed.json） */
 var FEED=null;
 function loadFeed(){fetch('/board/data/feed.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){FEED=j;if(/v=feed/.test(location.hash))render()}).catch(function(){FEED={items:[],err:1};if(/v=feed/.test(location.hash))render()})}
