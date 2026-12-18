@@ -20,6 +20,7 @@
   - 補完還缺的，列進輸出的 missing，網頁標「收盤資料未到」，並在終端機印警告。
 
 每次寫完 latest.json 都會存一份到 board/data/hist/YYYY-MM-DD.json（網頁選日期看以前的看板用）；
+只把新的看板指標套進已產好的 latest.json：python3 scripts/build_board.py --ind board/data/latest.json <看板指標.csv>
 手動改過 latest.json 後補存：python3 scripts/build_board.py --archive board/data/latest.json
 
 只修一份已產好的 latest.json（不重跑整份）：
@@ -85,6 +86,65 @@ NOT_NEWS_TITLE = re.compile(r'股市爆料同學會|即時報價|股價走勢|�
 def not_news(r):
     return bool(NOT_NEWS_URL.search(r.get('連結', '')) or NOT_NEWS_TITLE.search(r.get('標題', '')))
 
+
+def apply_ind(stocks, market, ind):
+    """看板指標.csv 的技術、籌碼、基本面欄位寫進各股（和 TAIEX、TPEx）。"""
+    # 指標檔：技術、籌碼、基本面
+    F = {'close': '收盤', 'pct': '漲跌%', 'vr': '量比', 'ma5': 'MA5', 'ma20': 'MA20', 'ma60': 'MA60', 'ma240': 'MA240',
+         'ytd': '今年以來%', 'offHigh': '距一年高點%', 'r20': '近20日漲幅%', 'f5': '外資5日', 'i5': '投信5日', 'd5': '自營5日',
+         'm5': '融資5日增減', 'pe': '本益比', 'pb': '股價淨值比', 'dy': '殖利率%', 'revYoY': '月營收年增%', 'revCumYoY': '累計營收年增%',
+         'gm': '毛利率%', 'om': '營益率%', 'eps': '今年累計EPS', 'epsYoY': 'EPS年增%', 'mcap': '市值',
+         'gmLY': '去年同期毛利率', 'omLY': '去年同期營益率', 'eps4q': '近四季EPS', 'pe5y': '近五年本益比中位數',
+         'turn': '週轉率', 'tv': '成交值', 'dt': '當沖率', 'fT': '外資今日', 'iT': '投信今日', 'dT': '自營今日',
+         'hi20': '近20日最高收盤', 'lo20': '近20日最低收盤', 'adv': '上漲家數', 'dec': '下跌家數', 'lu': '漲停家數', 'ld': '跌停家數'}
+    TXT = {'disp': '注意處置', 'dispEnd': '處置迄日', 'conf': '法說會日期'}
+    def pick(row, label):
+        for k in row:
+            if k.startswith(label): return row[k]
+        return None
+    for code, row in ind.items():
+        tgt = market.get(code) if code in ('TAIEX', 'TPEx') else stocks.get(code)
+        if tgt is None: continue
+        for key, label in F.items():
+            v = num(pick(row, label))
+            if v is not None and (tgt.get(key) is None or key not in ('close', 'pct') or (key == 'pct' and tgt.get('pctNote'))):
+                tgt[key] = v
+                if key == 'pct' and tgt.get('pctNote'): tgt['pctNote'] = '除權息日，漲跌照官方參考價計算'
+        for key, label in TXT.items():
+            v = (pick(row, label) or '').strip()
+            if key == 'disp' and v not in ('注', '處', '候'): v = ''
+            if key in ('dispEnd', 'conf') and not re.match(r'^\d{4}-\d{2}-\d{2}$', v): v = ''
+            if v: tgt[key] = v
+        rm = pick(row, '營收月份')
+        if rm: tgt['revMonth'] = rm
+        wk = pick(row, '近一年週收盤')
+        if wk: tgt['spark'] = [float(x) for x in wk.split('|') if num(x) is not None]
+        if not tgt.get('market') and row.get('市場'): tgt['market'] = row['市場']
+
+
+
+def derive(stocks, market):
+    """站上均線、離月線這些由收盤和均線算出來的欄位。"""
+    for s in list(stocks.values()) + [v for k, v in market.items() if k in ('TAIEX', 'TPEx')]:
+        c = s.get('close')
+        for k in ('ma20', 'ma60', 'ma240'):
+            if c is not None and s.get(k) is not None:
+                s[k.replace('ma', 'up')] = c >= s[k]
+        if c is not None and s.get('ma20'):
+            s['offMa20'] = round((c / s['ma20'] - 1) * 100, 2)
+
+
+
+def reind(path, csv_path):
+    """只把新的看板指標.csv 重新套進已產好的 latest.json（12/18：箱子突破、營收訊號的股票補上技術、籌碼、基本面）。"""
+    with open(path, encoding='utf-8') as f: d = json.load(f)
+    ind = {r['代號']: r for r in rd(csv_path) if r.get('代號')}
+    apply_ind(d['stocks'], d['market'], ind)
+    derive(d['stocks'], d['market'])
+    d['hasIndicators'] = d.get('hasIndicators') or bool(ind)
+    miss = [c for g in d['groups'] for c in g['codes'] + g.get('noStf', []) if c not in ind and c in d['stocks']]
+    with open(path, 'w', encoding='utf-8') as f: json.dump(d, f, ensure_ascii=False, separators=(',', ':'))
+    print('指標套用 %d 檔；名單裡指標檔沒有的：%s' % (len(ind), sorted(set(miss)) or '無'))
 
 def main(src, ymd):
     close = rd(os.path.join(src, '收盤.csv'))
@@ -276,47 +336,11 @@ def main(src, ymd):
     for s in stocks.values():
         if s.get('news'): s['news'].sort(key=lambda n: n['d'], reverse=True)
 
-    # 指標檔：技術、籌碼、基本面
-    F = {'close': '收盤', 'pct': '漲跌%', 'vr': '量比', 'ma5': 'MA5', 'ma20': 'MA20', 'ma60': 'MA60', 'ma240': 'MA240',
-         'ytd': '今年以來%', 'offHigh': '距一年高點%', 'r20': '近20日漲幅%', 'f5': '外資5日', 'i5': '投信5日', 'd5': '自營5日',
-         'm5': '融資5日增減', 'pe': '本益比', 'pb': '股價淨值比', 'dy': '殖利率%', 'revYoY': '月營收年增%', 'revCumYoY': '累計營收年增%',
-         'gm': '毛利率%', 'om': '營益率%', 'eps': '今年累計EPS', 'epsYoY': 'EPS年增%', 'mcap': '市值',
-         'gmLY': '去年同期毛利率', 'omLY': '去年同期營益率', 'eps4q': '近四季EPS', 'pe5y': '近五年本益比中位數',
-         'turn': '週轉率', 'tv': '成交值', 'dt': '當沖率', 'fT': '外資今日', 'iT': '投信今日', 'dT': '自營今日',
-         'hi20': '近20日最高收盤', 'lo20': '近20日最低收盤', 'adv': '上漲家數', 'dec': '下跌家數', 'lu': '漲停家數', 'ld': '跌停家數'}
-    TXT = {'disp': '注意處置', 'dispEnd': '處置迄日', 'conf': '法說會日期'}
-    def pick(row, label):
-        for k in row:
-            if k.startswith(label): return row[k]
-        return None
-    for code, row in ind.items():
-        tgt = market.get(code) if code in ('TAIEX', 'TPEx') else stocks.get(code)
-        if tgt is None: continue
-        for key, label in F.items():
-            v = num(pick(row, label))
-            if v is not None and (tgt.get(key) is None or key not in ('close', 'pct') or (key == 'pct' and tgt.get('pctNote'))):
-                tgt[key] = v
-                if key == 'pct' and tgt.get('pctNote'): tgt['pctNote'] = '除權息日，漲跌照官方參考價計算'
-        for key, label in TXT.items():
-            v = (pick(row, label) or '').strip()
-            if key == 'disp' and v not in ('注', '處', '候'): v = ''
-            if key in ('dispEnd', 'conf') and not re.match(r'^\d{4}-\d{2}-\d{2}$', v): v = ''
-            if v: tgt[key] = v
-        rm = pick(row, '營收月份')
-        if rm: tgt['revMonth'] = rm
-        wk = pick(row, '近一年週收盤')
-        if wk: tgt['spark'] = [float(x) for x in wk.split('|') if num(x) is not None]
-        if not tgt.get('market') and row.get('市場'): tgt['market'] = row['市場']
+    apply_ind(stocks, market, ind)
 
     fill_from_market(stocks, groups, src)
 
-    for s in list(stocks.values()) + [v for k, v in market.items() if k in ('TAIEX', 'TPEx')]:
-        c = s.get('close')
-        for k in ('ma20', 'ma60', 'ma240'):
-            if c is not None and s.get(k) is not None:
-                s[k.replace('ma', 'up')] = c >= s[k]
-        if c is not None and s.get('ma20'):
-            s['offMa20'] = round((c / s['ma20'] - 1) * 100, 2)
+    derive(stocks, market)
 
     sources = [
         {'name': '收盤、漲跌', 'from': '證交所、櫃買中心每日收盤（每日報告 20:07 收盤回報）'},
@@ -428,6 +452,8 @@ def archive(latest):
 if __name__ == '__main__':
     if sys.argv[1] == '--patch':
         patch(sys.argv[2], sys.argv[3]); archive(sys.argv[2]); sys.exit(0)
+    if sys.argv[1] == '--ind':
+        reind(sys.argv[2], sys.argv[3]); archive(sys.argv[2]); sys.exit(0)
     if sys.argv[1] == '--archive':
         archive(sys.argv[2]); sys.exit(0)
     src, ymd = sys.argv[1], sys.argv[2]

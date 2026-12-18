@@ -250,6 +250,8 @@ tr.rv-tog-row td{padding:0 6px;background:#fff}
 .cell2.nw b,.cell2.nw span,.cell2.nw small{white-space:nowrap;overflow:hidden;text-overflow:clip}
 .tbl .cell2.nw b{font-size:15px;letter-spacing:-.05em}.tbl .cell2.nw span{font-size:13px;display:block}
 .cell2 small.bxp{display:block;font-size:13px;color:var(--ink2);font-weight:600}
+/* 12/18 22:10 平均、漲跌家數只算股票期貨那排，標明 */
+.gc-scope{flex-basis:100%;font-size:14px;font-weight:700;color:#6b7280}
 
 /* 12/18 老師推薦：⭐ 多位老師看多、⚡ N字再突破／開始飆漲 */
 .b-star{background:#fff7ed;color:#c2410c;border:1px solid #fdba74}
