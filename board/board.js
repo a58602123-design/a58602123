@@ -155,6 +155,7 @@ function liveBar(){var bd=BASE.date.slice(5).replace('-','/'), L=D.live;
     return '<div class="lv"><b>盤中即時</b>'+msg+'</div>'}
   var na=anomCount();
   return '<div class="lv"><b>'+(L.closed?'今日收盤':'盤中即時')+'</b>證交所 '+esc(L.t)+' 的價格'+(L.closed?'':'，每分鐘自動更新')+'。只有股價、漲跌、成交量是即時；量比、籌碼、基本面、消息仍是 '+bd+' 收盤資料，晚上 20:00 前換成今天完整資料。'+(L.late?'<br><span class="lv-late">'+(L.stale?'這一輪沒連上證交所，':'')+L.late+' 檔這一輪沒拿到價，沿用上一輪的價並標「延遲」。</span>':'')+(L.wait?'<br><span class="lv-late">'+L.wait+' 檔今天還沒拿到即時價，先顯示 '+bd+' 收盤價。</span>':'')+(na?'<br><span class="lv-bad">'+na+' 檔報價異常，標「資料異常」，不算進平均和比大盤。</span>':'')+'</div>'}
+function noStfOf(g){return (g.noStf||[]).map(function(c){return D.stocks[c]}).filter(function(s){return s&&s.name})}
 function stocksOf(g){return g.codes.filter(function(c){return /^[0-9]{4}[0-9A-Z]{0,2}$/.test(c)}).map(function(c){return D.stocks[c]}).filter(function(s){return s&&s.name})}
 function noData(s){return !isNum(s.close)||!isNum(s.pct)}
 function naNote(ss){var n=ss.filter(function(s){return noData(s)&&!s.liveBad&&!s.liveLate}).length;return n?'<span class="lv-bad">'+(n===ss.length?'收盤資料未到':n+' 檔收盤資料未到')+'</span>':''}
@@ -173,16 +174,19 @@ function overview(){
       var ss=stocksOf(g), a=avg(ss.map(function(s){return s.pct}));
       var ups=ss.filter(function(s){return s.pct>0}).length, dns=ss.filter(function(s){return s.pct<0}).length;
       var on20=ss.filter(function(s){return s.up20===true}).length, has20=ss.some(function(s){return typeof s.up20==='boolean'});
-      var rv=g.kind==='revenue'&&ss.length>10, tl=rv?ss.slice().sort(function(x,y){return ((y.revsig||{}).sur||-99)-((x.revsig||{}).sur||-99)}).slice(0,10):ss.slice().sort(function(x,y){return (y.pct||-99)-(x.pct||-99)});
-      var tiles=tl.map(function(s){
-        return '<div class="tile" style="'+(heat(s.pct,6)||'background:#f1f2f4')+'"><div class="t-n">'+badges(s)+esc(s.name)+'</div><div class="t-p">'+(s.liveLate==='wait'?'<small class="t-na">即時未到</small>':noData(s)&&!s.liveBad?'<small class="t-na">資料未到</small>':(pct(s.pct,1)||'—')+(s.liveLate==='late'?'<small class="t-late">延遲</small>':''))+'</div></div>'}).join('')+(rv?'<div class="tile t-more"><div class="t-n">驚喜分數前 10</div><div class="t-p"><small>另 '+(ss.length-10)+' 檔收合</small></div></div>':'');
+      /* 12/18 尾大師：第一排有股票期貨、第二排沒有股票期貨，兩排都標明 */
+      var ns=noStfOf(g);
+      function tileRow(list){var rv=g.kind==='revenue'&&list.length>10, tl=rv?list.slice().sort(function(x,y){return ((y.revsig||{}).sur||-99)-((x.revsig||{}).sur||-99)}).slice(0,10):list.slice().sort(function(x,y){return (y.pct||-99)-(x.pct||-99)});
+        return tl.map(function(s){
+        return '<div class="tile" style="'+(heat(s.pct,6)||'background:#f1f2f4')+'"><div class="t-n">'+badges(s)+esc(s.name)+'</div><div class="t-p">'+(s.liveLate==='wait'?'<small class="t-na">即時未到</small>':noData(s)&&!s.liveBad?'<small class="t-na">資料未到</small>':(pct(s.pct,1)||'—')+(s.liveLate==='late'?'<small class="t-late">延遲</small>':''))+'</div></div>'}).join('')+(rv?'<div class="tile t-more"><div class="t-n">驚喜分數前 10</div><div class="t-p"><small>另 '+(list.length-10)+' 檔收合</small></div></div>':'')}
+      var tiles=ns.length?'<div class="gc-sec">有股票期貨 '+ss.length+' 檔</div><div class="gc-tiles">'+tileRow(ss)+'</div><div class="gc-sec ns">沒有股票期貨 '+ns.length+' 檔</div><div class="gc-tiles">'+tileRow(ns)+'</div>':'<div class="gc-tiles">'+tileRow(ss)+'</div>';
       var sg=ss.map(function(s){var x=signals(s);return x.length?'<b>'+esc(s.name)+'</b> '+x.map(function(y){return '<span class="sg-'+y[0]+'">'+esc(y[1])+'</span>'}).join('、'):''}).filter(Boolean);
       h+='<a class="gc" style="--c:'+esc(g.color)+'" href="#g='+encodeURIComponent(g.id)+'" id="g-'+esc(g.id)+'">'+
         '<div class="gc-h">'+(kd[1]==='industry'?'<span class="gc-rk">'+(gi+1)+'</span>':'')+'<span class="gc-name">'+esc(g.name)+'</span><span class="gc-n">'+ss.length+' 檔</span>'+
         '<span class="gc-avg"><b class="'+cls(a)+'">'+(pct(a,2)||'—')+'</b><small>平均漲跌</small></span></div>'+
         (g.kind==='revenue'?'<div class="gc-rv">'+(((D.market||{}).switch||{}).on==='開'?'大盤多頭':'大盤空頭：回測不支持進場，僅提前關注')+'</div>':'')+'<div class="gc-meta"><span>漲 <b class="up">'+ups+'</b>　跌 <b class="dn">'+dns+'</b></span>'+naNote(ss)+(g.note?'<span class="gc-note">'+esc(g.note)+'</span>':'')+
         (has20?'<span>站上月線 <b>'+on20+'</b>/'+ss.length+'</span>':'')+(isNum(a)&&isNum(txp)?'<span>比大盤 <b class="'+cls(a-txp)+'">'+pct(a-txp,2)+'</b></span>':'')+'</div>'+
-        '<div class="gc-tiles">'+tiles+'</div>'+(sg.length?'<div class="gc-sig">訊號：'+sg.slice(0,4).join('；')+(sg.length>4?'；…等 '+sg.length+' 檔':'')+'</div>':'')+'<span class="gc-go">看全部指標 ›</span></a>';
+        tiles+(sg.length?'<div class="gc-sig">訊號：'+sg.slice(0,4).join('；')+(sg.length>4?'；…等 '+sg.length+' 檔':'')+'</div>':'')+'<span class="gc-go">看全部指標 ›</span></a>';
     });
     h+='</div>';
   });
@@ -212,20 +216,25 @@ function groupPage(g,fk,sk){
   var colg='<colgroup><col style="width:'+nameW+'%">'+cols.map(function(c){return '<col style="width:'+((100-nameW)*COLS[c].w/tot).toFixed(2)+'%">'}).join('')+'</colgroup>';
   h+='<div class="tw"><table class="tbl c'+Math.min(cols.length,5)+'">'+colg+'<thead><tr class="grp"><th style="background:#fff;border:0"></th>'+grpRow+'</tr><tr><th style="text-align:left;padding-left:14px">公司</th>'+
     cols.map(function(c){return '<th>'+esc(COLS[c].h)+infoBtn(COLS[c].rk)+'<small>'+esc(COLS[c].subf?COLS[c].subf(ss):COLS[c].sub)+'</small></th>'}).join('')+'</tr></thead><tbody>';
-  var so=SORTS[sk]||SORTS.def;ss=ss.slice().sort(so.f);
-  /* 營收訊號：預設只突出驚喜分數前 10 名，其餘收合（尾大師 12/17 23:29「档数太多了」） */
-  var rvTop=g.kind==='revenue'&&ss.length>10;if(rvTop&&sk==='def')ss.sort(function(a,b){return ((b.revsig||{}).sur||-99)-((a.revsig||{}).sur||-99)});
-  ss.forEach(function(s,i){
-    var pt=(s.picks||[])[0];
-    h+='<tr class="row'+(rvTop&&i>=10?' rv-more':'')+'" data-code="'+esc(s.code)+'"><td class="nm" style="--c:'+esc(g.color)+'"><b>'+badges(s)+esc(s.name)+'</b><small>'+esc(s.code)+(s.market?'<span class="mkt">'+esc(s.market==='上櫃'?'櫃':'市')+'</span>':'')+'</small>'+(pt&&!wide?'<span class="ptag">'+esc(pt.pattern.replace(/（.*?）/g,''))+'</span>':'')+(signals(s).length?'<div class="sigs">'+sigTags(s)+'</div>':'')+'</td>'+
-      cols.map(function(c){var r=COLS[c].td(s,ss)||{};return '<td'+(r.cls?' class="'+r.cls+'"':'')+(r.style?' style="'+r.style+'"':'')+'>'+(r.html==null?NA():r.html)+'</td>'}).join('')+'</tr>';
-  });
+  var so=SORTS[sk]||SORTS.def, ns=noStfOf(g), ncol=cols.length+1;
+  /* 12/18 尾大師：第一排有股票期貨、第二排沒有股票期貨，兩排都標明；營收訊號每排各只突出驚喜分數前 10 名 */
+  function rowsOf(list,label){
+    list=list.slice().sort(so.f);
+    var rvTop=g.kind==='revenue'&&list.length>10;if(rvTop&&sk==='def')list.sort(function(a,b){return ((b.revsig||{}).sur||-99)-((a.revsig||{}).sur||-99)});
+    var r=label&&ns.length?'<tr class="stf-h"><td colspan="'+ncol+'">'+label+'（'+list.length+' 檔）</td></tr>':'';
+    list.forEach(function(s,i){
+      var pt=(s.picks||[])[0];
+      r+='<tr class="row'+(rvTop&&i>=10?' rv-more':'')+'" data-code="'+esc(s.code)+'"><td class="nm" style="--c:'+esc(g.color)+'"><b>'+badges(s)+esc(s.name)+'</b><small>'+esc(s.code)+(s.market?'<span class="mkt">'+esc(s.market==='上櫃'?'櫃':'市')+'</span>':'')+'</small>'+(pt&&!wide?'<span class="ptag">'+esc(pt.pattern.replace(/（.*?）/g,''))+'</span>':'')+(signals(s).length?'<div class="sigs">'+sigTags(s)+'</div>':'')+'</td>'+
+        cols.map(function(c){var x=COLS[c].td(s,list)||{};return '<td'+(x.cls?' class="'+x.cls+'"':'')+(x.style?' style="'+x.style+'"':'')+'>'+(x.html==null?NA():x.html)+'</td>'}).join('')+'</tr>';
+    });
+    if(rvTop)r+='<tr class="rv-tog-row"><td colspan="'+ncol+'"><button class="rv-tog" onclick="var t=this.closest(\'tbody\'),o=t.classList.toggle(\'all\');this.textContent=o?\'收合，只看前 10 名\':\'顯示其餘 '+(list.length-10)+' 檔\'">顯示其餘 '+(list.length-10)+' 檔</button></td></tr>';
+    return r}
+  h+=rowsOf(ss,'有股票期貨')+'</tbody>'+(ns.length?'<tbody>'+rowsOf(ns,'沒有股票期貨')+'</tbody>':'')+'<tbody>';
   var tx=(D.market||{}).TAIEX;
   if(tx&&cols.some(function(c){return {today:1,spark:1,ma:1,ytd:1,off:1,r20:1,offma:1}[c]})){h+='<tr class="ref"><td class="nm"><b>加權指數</b><small>大盤對照</small></td>'+cols.map(function(c){
       var ok={today:1,spark:1,ma:1,ytd:1,off:1,r20:1,offma:1}[c];var r=ok?COLS[c].td(tx,[tx]):{html:NA()};
       return '<td'+(r.style?' style="'+r.style+'"':'')+'>'+(r.html||NA())+'</td>'}).join('')+'</tr>'}
   h+='</tbody></table></div>';
-  if(rvTop)h+='<button class="rv-tog" onclick="var t=this.previousElementSibling,o=t.classList.toggle(\'all\');this.textContent=o?\'收合，只看前 10 名\':\'顯示其餘 '+(ss.length-10)+' 檔\'">顯示其餘 '+(ss.length-10)+' 檔</button>';
   if(!D.hasIndicators)h+='<p class="bd-sub" style="color:#7b8494;margin:8px 4px">「—」＝今天的均線、法人、營收等指標還沒彙整進來，彙整後自動補上。</p>';
   return h;
 }

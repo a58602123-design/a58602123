@@ -6,7 +6,7 @@
   收盤.csv、大盤開關.csv、多頭雙榜.csv、搜股2.csv（可無）、空頭.csv（空頭分析總表轉成的 CSV，可無）、
   看板指標.csv（小主機產的技術/籌碼/基本面指標，可無；沒有時網頁那些欄顯示「—」）
   營收訊號.csv（scripts/revenue_signal.py 從月營收檔算的 R1＋R2A＋R3 三條全中名單，可無）
-  股期.csv（Drive 每日報告資料 最上層 股期保證金_最新.csv；選股名單和追蹤族群都只留有股票期貨的個股）
+  股期.csv（Drive 每日報告資料 最上層 股期保證金_最新.csv；各組分兩排：有股票期貨在前、沒有的放第二排 noStf）
   twse.csv、tpex.csv（小主機抓的上市、上櫃全市場收盤，欄位 code,name,o,h,l,c,chg,vol；可無）
 持股資料一律不讀、不輸出。
 
@@ -184,10 +184,9 @@ def main(src, ymd):
             continue
         drop = [c for c in g['codes'] if c not in stf]
         g['codes'] = [c for c in g['codes'] if c in stf]
-        if drop and g.get('kind') == 'revenue':
-            g['note'] = join_note(g.get('note'), '三條全中 %d 檔，其中 %d 檔沒有股票期貨，不列入' % (len(drop) + len(g['codes']), len(drop)))
-        elif drop:
-            g['note'] = join_note(g.get('note'), '沒有股票期貨，不列入：' + '、'.join(stocks[c]['name'] + ' ' + c for c in drop))
+        # 12/18 12:24 尾大師：「分第一排是有股票期货，第二排是没有股票期货…要注明」
+        # → 沒有股期的不丟掉，放進 noStf，網頁在第二排標「沒有股票期貨」；平均、漲跌家數只算有股期的。
+        if drop: g['noStf'] = drop
     # 消息面：小主機產的重大訊息＋新聞（每則有日期、來源）
     for r in news_rows:
         s = stocks.get(r.get('代號'))
@@ -285,7 +284,7 @@ def fill_from_market(stocks, groups, src):
     m = read_market(src)
     if not m: return 0
     n = 0
-    listed = {c for g in groups.values() for c in g['codes']}
+    listed = {c for g in groups.values() for c in g['codes'] + g.get('noStf', [])}
     for code in listed:
         s, r = stocks.get(code), m.get(code)
         if s is None or r is None: continue

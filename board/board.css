@@ -228,5 +228,10 @@ tr.row:active td{filter:brightness(.95)}
 .gc-rv{padding:0 12px 6px;font-size:14px;font-weight:700;color:#8a1c1c}
 
 /* 營收訊號：前 10 名以外收合 */
-.tw:not(.all) tr.rv-more{display:none}
+tbody:not(.all) tr.rv-more{display:none}
 .rv-tog{display:block;width:100%;margin:10px 0;padding:14px;border:1px solid #d5dae3;border-radius:12px;background:#fff;font-size:18px;font-weight:700;color:#1f2937}
+/* 第一排有股票期貨、第二排沒有股票期貨 */
+.gc-sec{margin:10px 0 6px;font-size:17px;font-weight:700;color:#1f2937}
+.gc-sec.ns{color:#6b7280;border-top:1px dashed #d5dae3;padding-top:10px}
+tr.stf-h td{background:#eef1f5;font-size:17px;font-weight:700;color:#1f2937;padding:10px 14px;text-align:left}
+tr.rv-tog-row td{padding:0 6px;background:#fff}
