@@ -10,6 +10,7 @@
   營收訊號.csv（scripts/revenue_signal.py 從月營收檔算的 R1＋R2A＋R3 三條全中名單，可無）
   老師推薦.csv（日期,來源,代號,名稱,看法,說法,出處；輸入資料夾沒有就讀 repo 的 data/老師推薦.csv）
   老師推薦訊號.csv（scripts/teacher_picks.py 產的 N 字線型狀態；可無，沒有就只標老師數、盤中照漲幅量比判斷開始飆漲）
+  新資訊圖/（重點圖 YYYYMMDD_來源_主題_重點圖.png；新資訊頁用，可無；見 scripts/build_feed.py）
   股期.csv（Drive 每日報告資料 最上層 股期保證金_最新.csv；各組分兩排：有股票期貨在前、沒有的放第二排 noStf）
   twse.csv、tpex.csv（小主機抓的上市、上櫃全市場收盤，欄位 code,name,o,h,l,c,chg,vol；可無）
 持股資料一律不讀、不輸出。
@@ -446,3 +447,9 @@ if __name__ == '__main__':
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
     print('groups', [(g['name'], len(g['codes'])) for g in out['groups']], 'stocks', len(out['stocks']), 'ind', out['hasIndicators'])
     archive(dst)
+    # 12/18 新資訊頁：同一個輸入資料夾的 老師推薦.csv＋新資訊圖/ → board/data/feed.json（失敗不影響看板）
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import build_feed; build_feed.main(src)
+    except Exception as e:
+        print('警告：新資訊頁沒更新：%s' % e, file=sys.stderr)

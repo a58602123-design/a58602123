@@ -332,7 +332,8 @@ function render(){
   if(g&&g.kind==='box'&&!q.get('f'))fk='box';
   if(g&&g.kind==='teacher'&&!q.get('f'))fk='teacher';
   var dd=new Date(D.date+'T12:00:00+08:00');$('bd-date').textContent=(+D.date.slice(5,7))+'/'+(+D.date.slice(8,10))+'（'+'日一二三四五六'[dd.getUTCDay()]+'）'+(D.live?(D.live.closed?'收盤（即時）':'盤中 '+D.live.t.slice(0,5)):'收盤');
-  $('bd-pills').innerHTML='<a class="bd-pill'+(g?'':' on')+'" href="#">總表</a>'+D.groups.map(function(x){return '<a class="bd-pill'+(g&&g.id===x.id?' on':'')+'" href="#g='+encodeURIComponent(x.id)+'">'+esc(x.name)+'</a>'}).join('');
+  var isFeed=q.get('v')==='feed';
+  $('bd-pills').innerHTML='<a class="bd-pill'+(g||isFeed?'':' on')+'" href="#">總表</a><a class="bd-pill'+(isFeed?' on':'')+'" href="#v=feed">新資訊</a>'+D.groups.map(function(x){return '<a class="bd-pill'+(g&&g.id===x.id?' on':'')+'" href="#g='+encodeURIComponent(x.id)+'">'+esc(x.name)+'</a>'}).join('');
   var bd0=BASE?BASE.date:D.date, dw=new Date(bd0+'T12:00:00+08:00');
   $('bd-mode').innerHTML=['close','live'].map(function(m){return '<button class="bd-md'+(MODE===m?' on':'')+'" data-m="'+m+'">'+(m==='close'?'收盤 '+(+bd0.slice(5,7))+'/'+(+bd0.slice(8,10))+'（'+'日一二三四五六'[dw.getUTCDay()]+'）':'盤中即時')+'</button>'}).join('');
   if(HIST)$('bd-mode').innerHTML='<button class="bd-md on">看 '+(+HIST.slice(5,7))+'/'+(+HIST.slice(8,10))+'（'+'日一二三四五六'[dw.getUTCDay()]+'）的看板</button><button class="bd-md" data-m="live">回到最新</button>';
@@ -340,7 +341,12 @@ function render(){
   hb.innerHTML=HDATES.length?histBar():'';var hs=$('bd-hsel');if(hs)hs.onchange=function(){loadDay(hs.value);try{history.replaceState(null,'',location.pathname+(hs.value?'?d='+hs.value:'')+location.hash)}catch(e){}};
   Array.prototype.forEach.call(document.querySelectorAll('.bd-md[data-m]'),function(b){b.onclick=function(){setMode(b.getAttribute('data-m'))}});
   var sc=q.get('c'), st=sc&&D.stocks[sc];
-  if(st){
+  if(isFeed&&!st){
+    $('bd-title').textContent='新資訊';
+    $('bd-sub').textContent='老師影片、FB 粉專的解讀與重點圖・新的在上面';
+    $('bd-main').innerHTML=feedPage();
+    if(!FEED)loadFeed();
+  }else if(st){
     $('bd-title').textContent=st.name+' '+st.code;
     $('bd-sub').textContent=(g?g.name+'・':'')+'技術面、籌碼面、基本面';
     $('bd-main').innerHTML=liveBar()+detail(st,g);
@@ -443,6 +449,27 @@ function schedule(){clearInterval(liveTimer);var t=tpeNow();
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&BASE&&MODE==='live'){pollLive();schedule()}});
 /* 12/18 尾大師：要能選日期看以前的看板。歷史在 /board/data/hist/YYYY-MM-DD.json，清單 hist/index.json。
    看舊日期時只顯示當天收盤、不接盤中即時；按「回到最新」或選「最新」回來。 */
+/* 12/18 22:49 尾大師：整理出來的新資訊，有空點進 app 就看得到 → 新資訊頁（scripts/build_feed.py 每晚產 feed.json） */
+var FEED=null;
+function loadFeed(){fetch('/board/data/feed.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){FEED=j;if(/v=feed/.test(location.hash))render()}).catch(function(){FEED={items:[],err:1};if(/v=feed/.test(location.hash))render()})}
+var VIEWC={'看多':'fv-up','看空':'fv-dn','中性':'fv-mid','提及':'fv-mid'};
+function feedPage(){
+  if(!FEED)return '<p class="bd-loading">新資訊載入中…</p>';
+  if(!FEED.items.length)return '<p class="bd-loading">'+(FEED.err?'新資訊暫時讀不到，等一下再試。':'目前還沒有新資訊。')+'</p>';
+  return '<p class="fd-note">講者觀點與重點整理，不是投資建議。股票點名字看看板指標，點「日線」「週線」看 K 線。</p>'+FEED.items.map(function(it){
+    var d=it.d.slice(5).replace('-','/');
+    var ss=(it.stocks||[]).slice().sort(function(a,b){return (b.stf===true)-(a.stf===true)});
+    return '<article class="fd">'+
+      '<div class="fd-m">'+esc(d)+'・'+esc(it.src)+'</div>'+
+      '<h3 class="fd-t">'+(it.url?'<a href="'+esc(it.url)+'" target="_blank" rel="noopener">'+esc(it.title)+' ↗</a>':esc(it.title))+'</h3>'+
+      (it.img?'<a class="fd-img" href="/board/'+esc(it.img)+'" target="_blank" rel="noopener"><img loading="lazy" src="/board/'+esc(it.img)+'" alt="'+esc(it.title)+' 重點圖"></a>':'')+
+      (ss.length?'<div class="fd-ss">'+ss.map(function(x){var inB=D&&D.stocks[x.code], u='https://goodinfo.tw/tw/ShowK_Chart.asp?STOCK_ID='+encodeURIComponent(x.code)+'&CHT_CAT=';
+        return '<div class="fd-s"><div class="fd-sh">'+(inB?'<a href="#c='+encodeURIComponent(x.code)+'"><b>'+esc(x.name)+'</b> '+esc(x.code)+'</a>':'<b>'+esc(x.name)+'</b> '+esc(x.code))+
+          '<span class="fv '+(VIEWC[x.view]||'fv-mid')+'">'+esc(x.view)+'</span>'+(x.stf===true?'<span class="fstf">股票期貨</span>':x.stf===false?'<span class="fstf no">一般個股</span>':'')+
+          '<span class="fk"><a href="'+u+'DATE" target="_blank" rel="noopener">日線</a><a href="'+u+'WEEK" target="_blank" rel="noopener">週線</a></span></div>'+
+          (x.say?'<div class="fd-say">'+esc(x.say)+'</div>':'')+'</div>'}).join('')+'</div>':'')+
+      '</article>'}).join('');
+}
 var LATEST=null, HDATES=[], HIST=null;
 function histBar(){
   var opts='<option value="">最新（'+(LATEST?esc(LATEST.date.slice(5).replace('-','/')):'')+'）</option>'+HDATES.filter(function(d){return !LATEST||d!==LATEST.date}).map(function(d){var w=new Date(d+'T12:00:00+08:00');return '<option value="'+d+'"'+(HIST===d?' selected':'')+'>'+(+d.slice(5,7))+'/'+(+d.slice(8,10))+'（'+'日一二三四五六'[w.getUTCDay()]+'）</option>'}).join('');
