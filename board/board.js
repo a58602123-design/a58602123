@@ -154,7 +154,7 @@ function liveBar(){var bd=BASE.date.slice(5).replace('-','/'), L=D.live;
     var msg=today?'今天已收盤，看板已是今天完整收盤資料。':(!wk||t.hm<900)?'未開盤（盤中 09:00～13:30 會每分鐘更新），下面是 '+bd+' 收盤。':LIVE&&!LIVE.ok?'即時資料暫時抓不到，下面是 '+bd+' 收盤，會自動再試。':'即時資料讀取中…';
     return '<div class="lv"><b>盤中即時</b>'+msg+'</div>'}
   var na=anomCount();
-  return '<div class="lv"><b>'+(L.closed?'今日收盤':'盤中即時')+'</b>證交所 '+esc(L.t)+' 的價格'+(L.closed?'':'，每分鐘自動更新')+'。只有股價、漲跌、成交量是即時；量比、籌碼、基本面、消息仍是 '+bd+' 收盤資料，晚上 20:00 前換成今天完整資料。'+(L.late?'<br><span class="lv-late">'+(L.stale?'這一輪沒連上證交所，':'')+L.late+' 檔這一輪沒拿到價，沿用上一輪的價並標「延遲」。</span>':'')+(L.wait?'<br><span class="lv-late">'+L.wait+' 檔今天還沒拿到即時價，先顯示 '+bd+' 收盤價。</span>':'')+(na?'<br><span class="lv-bad">'+na+' 檔報價異常，標「資料異常」，不算進平均和比大盤。</span>':'')+'</div>'}
+  return '<div class="lv"><b>'+(L.closed?'今日收盤':'盤中即時')+'</b>證交所 '+esc(L.t)+' 的價格'+(L.closed?'':'，每分鐘自動更新')+'。只有股價、漲跌、成交量是即時；量比、籌碼、基本面、消息仍是 '+bd+' 收盤資料，晚上 20:00 前換成今天完整資料。'+(L.late?'<br><span class="lv-late">'+(L.first?'最新一輪讀取中，先顯示上一輪的價（'+L.late+' 檔標「延遲」）。':(L.stale?'這一輪沒連上證交所，':'')+L.late+' 檔這一輪沒拿到價，沿用上一輪的價並標「延遲」。')+'</span>':'')+(L.wait?'<br><span class="lv-late">'+L.wait+' 檔今天還沒拿到即時價，先顯示 '+bd+' 收盤價。</span>':'')+(na?'<br><span class="lv-bad">'+na+' 檔報價異常，標「資料異常」，不算進平均和比大盤。</span>':'')+'</div>'}
 function stocksOf(g){return g.codes.filter(function(c){return /^[0-9]{4}[0-9A-Z]{0,2}$/.test(c)}).map(function(c){return D.stocks[c]}).filter(function(s){return s&&s.name})}
 function noData(s){return !isNum(s.close)||!isNum(s.pct)}
 function naNote(ss){var n=ss.filter(function(s){return noData(s)&&!s.liveBad&&!s.liveLate}).length;return n?'<span class="lv-bad">'+(n===ss.length?'收盤資料未到':n+' 檔收盤資料未到')+'</span>':''}
@@ -378,7 +378,7 @@ function merged(){
   o.date=ld.slice(0,4)+'-'+ld.slice(4,6)+'-'+ld.slice(6,8);
   /* 資料時間：大盤的時間；大盤今天還沒拿到就用個股裡最新的時間 */
   var lt=(SNAP.index.taiex||SNAP.index.otc||{}).t||'';if(!lt)for(var c2 in SNAP.stocks){var t2=SNAP.stocks[c2].t||'';if(t2>lt)lt=t2}
-  var t=tpeNow();o.live={t:lt,closed:lt>='13:30'||t.hm>=1335,late:late,wait:wait,stale:!(LIVE&&LIVE.ok)};
+  var t=tpeNow();o.live={t:lt,closed:lt>='13:30'||t.hm>=1335,late:late,wait:wait,stale:!(LIVE&&LIVE.ok),first:!LIVE};
   return o}
 function pollLive(){
   var codes=Object.keys(BASE.stocks).map(function(c){return (BASE.stocks[c].market==='上櫃'?'o':'t')+c}).join(',');
