@@ -8,6 +8,8 @@
   箱子突破.csv（3 年箱子突破訊號，代號,名稱,訊號日,訊號收盤,箱頂,箱底；可無）
   營收月表.csv（revenue_signal.py 一起寫，全部股票當月營收年增、月增；可無）
   營收訊號.csv（scripts/revenue_signal.py 從月營收檔算的 R1＋R2A＋R3 三條全中名單，可無）
+  老師推薦.csv（日期,來源,代號,名稱,看法,說法,出處；輸入資料夾沒有就讀 repo 的 data/老師推薦.csv）
+  老師推薦訊號.csv（scripts/teacher_picks.py 產的 N 字線型狀態；可無，沒有就只標老師數、盤中照漲幅量比判斷開始飆漲）
   股期.csv（Drive 每日報告資料 最上層 股期保證金_最新.csv；各組分兩排：有股票期貨在前、沒有的放第二排 noStf）
   twse.csv、tpex.csv（小主機抓的上市、上櫃全市場收盤，欄位 code,name,o,h,l,c,chg,vol；可無）
 持股資料一律不讀、不輸出。
@@ -198,6 +200,42 @@ def main(src, ymd):
         if last: g['last'] = '%s %s（%s）' % (last['名稱'], last['代號'], last['訊號日'])
         groups[g['id']] = g; order.insert(3 if '營收訊號' in groups else 2, g['id'])
 
+    # 12/18 22:03 尾大師：於晨、Vic 等老師一樣有推薦的要特別標記（⭐）；線型到 N 字或開始飆漲要特別提醒。
+    # 只算最近 90 天；同一位老師同一檔只算最新一次；看多老師 ≥2 位＝特別推薦。「提及」不算看多，但一樣列出、一樣判斷線型。
+    tp = os.path.join(src, '老師推薦.csv')
+    if not os.path.exists(tp): tp = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', '老師推薦.csv')
+    trows = rd(tp)
+    if trows:
+        today = datetime.date(int(ymd[:4]), int(ymd[4:6]), int(ymd[6:8]))
+        last = {}
+        for r in trows:
+            try: d = datetime.date.fromisoformat(r.get('日期', ''))
+            except ValueError: continue
+            if not is_code(r.get('代號')) or d > today or (today - d).days > 90: continue
+            k = (r['代號'], r.get('來源', ''))
+            if k not in last or r['日期'] >= last[k]['日期']: last[k] = r
+        sig = {r['代號']: r for r in rd(os.path.join(src, '老師推薦訊號.csv')) if r.get('代號')}
+        g = {'id': '老師推薦', 'name': '老師推薦', 'kind': 'teacher', 'color': '#c2410c', 'codes': [],
+             'hold': '3～5 日',
+             'win': 'N 字十年回測（訓練／驗證）5 日勝率 44%／48%，和隨便買差不多；抱 60 日 58%／63% 才明顯贏'}
+        for (code, src_), r in sorted(last.items(), key=lambda kv: kv[1]['日期'], reverse=True):
+            s = base(code, r.get('名稱', ''))
+            rec = s.setdefault('rec', {'bull': [], 'bear': [], 'mid': [], 'items': []})
+            v = r.get('看法', '')
+            rec['bull' if v == '看多' else 'bear' if v == '看空' else 'mid'].append(src_)
+            rec['items'].append({'d': r['日期'], 'src': src_, 'view': v, 't': r.get('說法', ''), 'from': r.get('出處', '')})
+        for code, s in stocks.items():
+            rec = s.get('rec')
+            if not rec: continue
+            rec['n'] = len(rec['bull'])
+            x = sig.get(code)
+            if x:
+                rec['nz'] = x.get('線型狀態', ''); rec['nzPx'] = num(x.get('再突破價')); rec['nzDate'] = x.get('日期', '')
+            if rec['bull'] or rec['mid']: g['codes'].append(code)
+        g['codes'].sort(key=lambda c: (-stocks[c]['rec']['n'], c))
+        if sig: g['sigDate'] = next(iter(sig.values())).get('日期', '')
+        groups[g['id']] = g; order.insert(0, g['id'])
+
     # 12/17 尾大師：選股名單（多頭名單、空頭&狂飆）只列有股票期貨的個股；21:39 追蹤族群（NAND、CPO…）也一樣。
     # 標的清單＝空頭&狂飆每日產的 股期保證金_最新.csv（期交所交易標的清單＋保證金），「代號」欄是標的證券代號。
     # 清單沒到就不濾，但在名單備註寫明，終端機也印警告（不用舊清單硬濾）。
@@ -284,6 +322,8 @@ def main(src, ymd):
         {'name': '收盤、漲跌', 'from': '證交所、櫃買中心每日收盤（每日報告 20:07 收盤回報）'},
         {'name': '大盤開關、多頭雙榜、搜股2、空頭&狂飆', 'from': '空頭&狂飆專用-Python 每日產出（證交所、櫃買中心資料計算）'},
     ]
+    if trows:
+        sources.append({'name': '老師推薦', 'from': '於晨都在、股市V他命（黎志建）YouTube；萬寶投顧研究部、價值股雷達 FB（講者觀點，日期與出處見個股頁）'})
     if news_rows:
         sources.append({'name': '消息面', 'from': '公開資訊觀測站重大訊息、各媒體新聞標題（每則附日期與來源）'})
     if ind:
