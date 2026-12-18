@@ -112,12 +112,12 @@ var COLS={
   trig:{h:'突破價',sub:'失效價',w:20,td:function(s){var p=(s.picks||[])[0]||{};return {html:'<div class="cell2"><b>'+(price(p.trigger)||'—')+'</b><span class="dn">'+(price(p.stop)||'—')+'</span></div>'}}},
   ryoy:{h:'營收年增',sub:'最新一月',w:14,subf:function(g){var m=(g.map(function(x){return (x.revsig||x.revM||{}).ym}).filter(Boolean)[0]||'');return m?(+m.slice(5))+'月年增':'最新一月'},td:function(s){var v=(s.revsig||s.revM||{}).yoy;if(!isNum(v))v=s.revYoY;return {html:isNum(v)?pct(v,1):NA(),style:heat(v,60)}}},
   rmom:{h:'營收月增',sub:'比上個月',w:14,td:function(s){var v=(s.revsig||{}).mom;if(!isNum(v))v=(s.revM||{}).mom;return {html:isNum(v)?pct(v,1):NA(),style:heat(v,30)}}},
-  rym:{h:'營收',sub:'年增・月增',w:18,subf:function(g){var m=(g.map(function(x){return (x.revsig||x.revM||{}).ym}).filter(Boolean)[0]||'');return m?(+m.slice(5))+'月 年增・月增':'年增・月增'},td:function(s){var r=s.revsig||s.revM||{}, y=isNum(r.yoy)?r.yoy:s.revYoY, m=r.mom;
-    return {html:'<div class="cell2"><b class="'+cls(y)+'">'+(isNum(y)?pct(y,0):'—')+'</b><span class="'+cls(m)+'">'+(isNum(m)?'月 '+pct(m,0):'—')+'</span></div>',style:heat(y,60)}}},
-  bx:{h:'突破',sub:'日期・突破後',w:18,td:function(s){var b=s.box||{};var v=isNum(b.c)&&isNum(s.close)?(s.close/b.c-1)*100:null;return {html:'<div class="cell2"><b>'+esc((b.d||'').slice(5).replace('-','/'))+' '+(price(b.c)||'')+'</b><span class="'+cls(v)+'">'+(isNum(v)?'至今 '+pct(v,1):'—')+'</span></div>',style:heat(v,20)}}},
+  rym:{h:'營收',sub:'年增・月增',w:22,subf:function(g){var m=(g.map(function(x){return (x.revsig||x.revM||{}).ym}).filter(Boolean)[0]||'');return m?(+m.slice(5))+'月 年增・月增':'年增・月增'},td:function(s){var r=s.revsig||s.revM||{}, y=isNum(r.yoy)?r.yoy:s.revYoY, m=r.mom;
+    return {html:'<div class="cell2 nw"><b class="'+cls(y)+'">'+(isNum(y)?pct(y,0):'—')+'</b><span class="'+cls(m)+'">'+(isNum(m)?'月'+pct(m,0):'—')+'</span></div>',style:heat(y,60)}}},
+  bx:{h:'突破',sub:'日期・價・至今',w:20,td:function(s){var b=s.box||{};var v=isNum(b.c)&&isNum(s.close)?(s.close/b.c-1)*100:null;return {html:'<div class="cell2 nw"><b>'+esc((b.d||'').slice(5).replace('-','/'))+'</b><small class="bxp">'+(price(b.c)||'—')+'</small><span class="'+cls(v)+'">'+(isNum(v)?pct(v,1):'—')+'</span></div>',style:heat(v,20)}}},
   bxd:{h:'突破日',sub:'突破收盤',w:16,td:function(s){var b=s.box||{};return {html:'<div class="cell2"><b>'+esc((b.d||'').slice(5).replace('-','/'))+'</b><span>'+(price(b.c)||'—')+'</span></div>'}}},
   bxr:{h:'突破後',sub:'到今天',w:14,td:function(s){var b=s.box||{};var v=isNum(b.c)&&isNum(s.close)?(s.close/b.c-1)*100:null;return {html:isNum(v)?pct(v,1):NA(),style:heat(v,20)}}},
-  rsur:{h:'驚喜分數',sub:'越高越超預期',w:14,td:function(s){var v=(s.revsig||{}).sur;return {html:isNum(v)?fmt(v,2):NA()}}},
+  rsur:{h:'驚喜分數',sub:'越高越超預期',w:12,td:function(s){var v=(s.revsig||{}).sur;return {html:isNum(v)?fmt(v,2):NA()}}},
   sscore:{h:'空頭分',sub:'越負越空',w:16,td:function(s){var v=(s.short||{}).score;return {html:isNum(v)?(v>0?'+':'')+v:NA(),style:heat(v,3)}}},
   sstop:{h:'停損',sub:'空單',w:18,td:function(s){return {html:price((s.short||{}).stop)||NA()}}},
   stech:{h:'技術面',sub:'掃描說明',w:40,td:function(s){return {html:esc((s.short||{}).tech||''),cls:'txt'}}}
@@ -139,7 +139,7 @@ var FACETS={
   long:{name:'名單',grp:'多頭名單',cols:['today','pick','trig']},
   short:{name:'名單',grp:'空頭&狂飆',cols:['today','sscore','sstop','stech']},
   revenue:{name:'營收',grp:'營收訊號（R1＋R2A＋R3）・營收・EPS・法人',cols:['today','rsur','rym','eps','f5']},
-  box:{name:'訊號',grp:'3年箱子突破・營收・EPS・法人',cols:['today','bx','rym','eps','f5']}
+  box:{name:'訊號',grp:'3年箱子突破・營收・法人',cols:['today','bx','rym','f5']}
 };
 function facetsFor(g){var f=['tech','pos','vol','chip','fund','news'];if(g.kind==='long')f.unshift('long');if(g.kind==='short')f.unshift('short');if(g.kind==='revenue')f.unshift('revenue');if(g.kind==='box')f.unshift('box');return f}
 /* 營收訊號提前關注：最上面標大盤開關；空頭時寫明回測不支持進場 */
@@ -147,6 +147,8 @@ function revBanner(g){var sw=(D.market||{}).switch||{}, on=sw.on==='開', ym=(g.
   return '<div class="rv-bn '+(on?'on':'off')+'"><b>大盤開關 '+esc(sw.on||'—')+'</b>'+(on?'大盤多頭：回測期間這組持有 10 日平均贏過隨便買。':'大盤'+esc(sw.state||'空頭')+'：回測不支持進場，僅提前關注。')+
   holdLine(g)+'<small>'+esc(ym)+' 營收・R1 營收創 12 個月新高＋R2A 年增率連續加速＋R3 營收驚喜前 20%（年增>0），三條全中。第一排有股票期貨，第二排沒有。每月營收公布齊後自動更新。歷史統計，不是投資建議。</small></div>'}
 /* 12/18 尾大師：每組都標持有天期、十年勝率、歷史統計不是投資建議 */
+/* 只取第一句：遇到括號外的「，」「；」才切，括號內的不切（12/18 營收卡少一個括號） */
+function firstClause(t){t=t||'';var d=0;for(var i=0;i<t.length;i++){var c=t[i];if(c==='（'||c==='(')d++;else if(c==='）'||c===')')d=Math.max(0,d-1);else if(d===0&&(c==='，'||c==='；'))return t.slice(0,i)}return t}
 function holdLine(g){return g.hold?'<div class="rv-hold">持有 <b>'+esc(g.hold)+'</b>・'+esc(g.win||'')+'</div>':''}
 function boxBanner(g){var sw=(D.market||{}).switch||{}, on=sw.on==='開';
   return '<div class="rv-bn box"><b>3 年箱子突破・抱 60 日</b>'+(on?'大盤多頭：十年回測多頭時勝率較高。':'大盤'+esc(sw.state||'空頭')+'：空頭期突破，驗證期 60 日勝率只有 52.8%，回測不建議。')+holdLine(g)+
@@ -196,7 +198,7 @@ function overview(){
       h+='<a class="gc" style="--c:'+esc(g.color)+'" href="#g='+encodeURIComponent(g.id)+'" id="g-'+esc(g.id)+'">'+
         '<div class="gc-h">'+(kd[1]==='industry'?'<span class="gc-rk">'+(gi+1)+'</span>':'')+'<span class="gc-name">'+esc(g.name)+'</span><span class="gc-n">'+ss.length+' 檔</span>'+
         '<span class="gc-avg"><b class="'+cls(a)+'">'+(pct(a,2)||'—')+'</b><small>平均漲跌</small></span></div>'+
-        (g.kind==='revenue'?'<div class="gc-rv">'+(((D.market||{}).switch||{}).on==='開'?'大盤多頭':'大盤空頭：回測不支持進場，僅提前關注')+'</div>':'')+(g.hold?'<div class="gc-hold">持有 '+esc(g.hold)+'・'+esc((g.win||'').split('，')[0].split('；')[0])+'・歷史統計，不是投資建議</div>':'')+'<div class="gc-meta"><span>漲 <b class="up">'+ups+'</b>　跌 <b class="dn">'+dns+'</b></span>'+naNote(ss)+(g.note?'<span class="gc-note">'+esc(g.note)+'</span>':'')+
+        (g.kind==='revenue'?'<div class="gc-rv">'+(((D.market||{}).switch||{}).on==='開'?'大盤多頭':'大盤空頭：回測不支持進場，僅提前關注')+'</div>':'')+(g.hold?'<div class="gc-hold">持有 '+esc(g.hold)+'・'+esc(firstClause(g.win))+'・歷史統計，不是投資建議</div>':'')+'<div class="gc-meta"><span>漲 <b class="up">'+ups+'</b>　跌 <b class="dn">'+dns+'</b></span>'+naNote(ss)+(g.note?'<span class="gc-note">'+esc(g.note)+'</span>':'')+
         (has20?'<span>站上月線 <b>'+on20+'</b>/'+ss.length+'</span>':'')+(isNum(a)&&isNum(txp)?'<span>比大盤 <b class="'+cls(a-txp)+'">'+pct(a-txp,2)+'</b></span>':'')+'</div>'+
         tiles+(sg.length?'<div class="gc-sig">訊號：'+sg.slice(0,4).join('；')+(sg.length>4?'；…等 '+sg.length+' 檔':'')+'</div>':'')+'<span class="gc-go">看全部指標 ›</span></a>';
     });
