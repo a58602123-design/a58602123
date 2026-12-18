@@ -432,6 +432,32 @@ def archive(latest):
     with open(os.path.join(hd, 'index.json'), 'w', encoding='utf-8') as f:
         json.dump({'dates': days}, f, ensure_ascii=False)
     print('歷史看板已存 %s，共 %d 天' % (day, len(days)))
+    appear(hd, days)
+
+def appear(hd, days):
+    """12/18 22:53 尾大師：日期變多後要好選 → 個股頁列出「這檔哪幾天上過哪一組」。
+    掃全部 hist/日期.json 產 hist/appear.json：{"g":{組id:組名}, "s":{代號:[[日期, 當天收盤, [組id…]], …新到舊]}}。"""
+    gn, st = {}, {}
+    for day in days:  # 新到舊
+        try:
+            with open(os.path.join(hd, day + '.json'), encoding='utf-8') as f:
+                d = json.load(f)
+        except Exception as e:
+            print('警告：讀不到 %s：%s' % (day, e), file=sys.stderr); continue
+        stocks, by = d.get('stocks') or {}, {}
+        for g in d.get('groups') or []:
+            gid = g.get('id')
+            if not gid: continue
+            gn.setdefault(gid, g.get('name') or gid)
+            for c in list(g.get('codes') or []) + list(g.get('noStf') or []):
+                by.setdefault(c, [])
+                if gid not in by[c]: by[c].append(gid)
+        for c, gs in by.items():
+            cl = (stocks.get(c) or {}).get('close')
+            st.setdefault(c, []).append([day, cl if isinstance(cl, (int, float)) else None, gs])
+    with open(os.path.join(hd, 'appear.json'), 'w', encoding='utf-8') as f:
+        json.dump({'g': gn, 's': st}, f, ensure_ascii=False, separators=(',', ':'))
+    print('上榜紀錄 %d 檔' % len(st))
 
 if __name__ == '__main__':
     if sys.argv[1] == '--patch':
