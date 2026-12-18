@@ -309,7 +309,7 @@ function detail(s,g){
   (s.picks||[]).forEach(function(p){h+='<div class="dt-pick"><span class="tag long">'+esc(p.src)+'・'+esc(p.board)+(isNum(p.rank)?' 第'+p.rank+'名':'')+'</span> '+esc(p.pattern)+'　突破 '+(price(p.trigger)||'—')+'／失效 '+(price(p.stop)||'—')+'</div>'});
   if(s.short)h+='<div class="dt-pick"><span class="tag short">空頭&狂飆 總分 '+esc(s.short.score)+'</span> '+esc(s.short.tech)+'</div>';
   h+='<h3 class="dt-h">★ 技術面</h3><div class="kvs">'+kv('今年以來',pct(s.ytd),heat(s.ytd,120))+kv('距一年高點',pct(s.offHigh),heat(s.offHigh,70))+kv('近 20 日',pct(s.r20),heat(s.r20,25))+kv('離月線',pct(s.offMa20),heat(s.offMa20,15))+
-     kv('月線 MA20',price(s.ma20))+kv('季線 MA60',price(s.ma60))+kv('年線 MA240',price(s.ma240))+kv('量比',isNum(s.vr)?fmt(s.vr,2):null,'','今日量÷前20日均量')+kv('成交值',isNum(s.tv)?fmt(s.tv,1)+'億':null)+kv('週轉率',isNum(s.turn)?fmt(s.turn,2)+'%':null,'','成交股數÷發行股數')+kv('當沖率',isNum(s.dt)?fmt(s.dt,0)+'%':null)+'</div>';
+     kv('月線 MA20',price(s.ma20))+kv('季線 MA60',price(s.ma60))+kv('年線 MA240',price(s.ma240),'','月線、季線、年線遇到沒成交的日子，用前一天收盤補上再算')+kv('量比',isNum(s.vr)?fmt(s.vr,2):null,'','今日量÷前20日均量')+kv('成交值',isNum(s.tv)?fmt(s.tv,1)+'億':null)+kv('週轉率',isNum(s.turn)?fmt(s.turn,2)+'%':null,'','成交股數÷發行股數')+kv('當沖率',isNum(s.dt)?fmt(s.dt,0)+'%':null)+'</div>';
   h+='<h3 class="dt-h">籌碼面（近 5 日，張）</h3><div class="kvs">'+kv('外資',signInt(s.f5),heat(s.f5,Math.abs(s.f5||1)*1.6),isNum(s.fT)?'今日 '+signInt(s.fT):'')+kv('投信',signInt(s.i5),heat(s.i5,Math.abs(s.i5||1)*1.6),isNum(s.iT)?'今日 '+signInt(s.iT):'')+kv('自營',signInt(s.d5),heat(s.d5,Math.abs(s.d5||1)*1.6),isNum(s.dT)?'今日 '+signInt(s.dT):'')+kv('融資增減',signInt(s.m5),heat(s.m5,Math.abs(s.m5||1)*1.6),'到前一交易日')+'</div>';
   var gg=g?stocksOf(g):[s], gp=GR.pe(s,gg)||[0,''], gr=GR.growth(s.revYoY)||[0,''], gq=GR.gm(s,gg)||[0,''], ge=GR.growth(s.epsYoY)||[0,''];
   function gs(r){return 'background:'+GRADE_BG[r[0]]+';color:'+GRADE_FG[r[0]]}
@@ -322,7 +322,7 @@ function detail(s,g){
 }
 function legend(){
   return '<span class="lg"><i style="background:rgba(214,58,58,.7)"></i>紅＝增</span><span class="lg"><i style="background:rgba(22,146,79,.7)"></i>綠＝減，越深越多</span>'+
-    '<span class="lg"><b class="up">▲</b>在均線上 <b class="dn">▼</b>線下（月20・季60・年240日）</span>';
+    '<span class="lg"><b class="up">▲</b>在均線上 <b class="dn">▼</b>線下（月20・季60・年240日；沒成交的日子用前一天收盤補上再算）</span>';
 }
 
 function render(){
