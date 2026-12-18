@@ -110,7 +110,13 @@ var COLS={
     return {html:n.map(function(x){return '<div class="nw"><span class="nw-d">'+esc(x.d.slice(5).replace('-','/'))+'</span>'+(x.cat==='重大訊息'?'<span class="tag short">重訊</span>':'')+esc(x.t)+'<small>（'+esc(x.src)+'）</small></div>'}).join(''),cls:'txt'}}},
   pick:{h:'名單',sub:'榜別・型態',w:34,td:function(s){var ps=s.picks||[];return {html:ps.map(function(p){return '<span class="tag long">'+esc(p.src==='搜股2'?'搜股2':'雙榜')+'・'+esc(p.board)+'</span><span class="tag">'+esc(p.pattern)+'</span>'}).join('')||NA(),cls:'txt'}}},
   trig:{h:'突破價',sub:'失效價',w:20,td:function(s){var p=(s.picks||[])[0]||{};return {html:'<div class="cell2"><b>'+(price(p.trigger)||'—')+'</b><span class="dn">'+(price(p.stop)||'—')+'</span></div>'}}},
-  ryoy:{h:'營收年增',sub:'當月',w:14,td:function(s){var v=(s.revsig||{}).yoy;return {html:isNum(v)?pct(v,1):NA(),style:heat(v,60)}}},
+  ryoy:{h:'營收年增',sub:'最新一月',w:14,subf:function(g){var m=(g.map(function(x){return (x.revsig||x.revM||{}).ym}).filter(Boolean)[0]||'');return m?(+m.slice(5))+'月年增':'最新一月'},td:function(s){var v=(s.revsig||s.revM||{}).yoy;if(!isNum(v))v=s.revYoY;return {html:isNum(v)?pct(v,1):NA(),style:heat(v,60)}}},
+  rmom:{h:'營收月增',sub:'比上個月',w:14,td:function(s){var v=(s.revsig||{}).mom;if(!isNum(v))v=(s.revM||{}).mom;return {html:isNum(v)?pct(v,1):NA(),style:heat(v,30)}}},
+  rym:{h:'營收',sub:'年增・月增',w:18,subf:function(g){var m=(g.map(function(x){return (x.revsig||x.revM||{}).ym}).filter(Boolean)[0]||'');return m?(+m.slice(5))+'月 年增・月增':'年增・月增'},td:function(s){var r=s.revsig||s.revM||{}, y=isNum(r.yoy)?r.yoy:s.revYoY, m=r.mom;
+    return {html:'<div class="cell2"><b class="'+cls(y)+'">'+(isNum(y)?pct(y,0):'—')+'</b><span class="'+cls(m)+'">'+(isNum(m)?'月 '+pct(m,0):'—')+'</span></div>',style:heat(y,60)}}},
+  bx:{h:'突破',sub:'日期・突破後',w:18,td:function(s){var b=s.box||{};var v=isNum(b.c)&&isNum(s.close)?(s.close/b.c-1)*100:null;return {html:'<div class="cell2"><b>'+esc((b.d||'').slice(5).replace('-','/'))+' '+(price(b.c)||'')+'</b><span class="'+cls(v)+'">'+(isNum(v)?'至今 '+pct(v,1):'—')+'</span></div>',style:heat(v,20)}}},
+  bxd:{h:'突破日',sub:'突破收盤',w:16,td:function(s){var b=s.box||{};return {html:'<div class="cell2"><b>'+esc((b.d||'').slice(5).replace('-','/'))+'</b><span>'+(price(b.c)||'—')+'</span></div>'}}},
+  bxr:{h:'突破後',sub:'到今天',w:14,td:function(s){var b=s.box||{};var v=isNum(b.c)&&isNum(s.close)?(s.close/b.c-1)*100:null;return {html:isNum(v)?pct(v,1):NA(),style:heat(v,20)}}},
   rsur:{h:'驚喜分數',sub:'越高越超預期',w:14,td:function(s){var v=(s.revsig||{}).sur;return {html:isNum(v)?fmt(v,2):NA()}}},
   sscore:{h:'空頭分',sub:'越負越空',w:16,td:function(s){var v=(s.short||{}).score;return {html:isNum(v)?(v>0?'+':'')+v:NA(),style:heat(v,3)}}},
   sstop:{h:'停損',sub:'空單',w:18,td:function(s){return {html:price((s.short||{}).stop)||NA()}}},
@@ -132,13 +138,19 @@ var FACETS={
   news:{name:'消息',grp:'消息面',cols:['news']},
   long:{name:'名單',grp:'多頭名單',cols:['today','pick','trig']},
   short:{name:'名單',grp:'空頭&狂飆',cols:['today','sscore','sstop','stech']},
-  revenue:{name:'營收',grp:'營收訊號（R1＋R2A＋R3）',cols:['today','ryoy','rsur']}
+  revenue:{name:'營收',grp:'營收訊號（R1＋R2A＋R3）・營收・EPS・法人',cols:['today','rsur','rym','eps','f5']},
+  box:{name:'訊號',grp:'3年箱子突破・營收・EPS・法人',cols:['today','bx','rym','eps','f5']}
 };
-function facetsFor(g){var f=['tech','pos','vol','chip','fund','news'];if(g.kind==='long')f.unshift('long');if(g.kind==='short')f.unshift('short');if(g.kind==='revenue')f.unshift('revenue');return f}
+function facetsFor(g){var f=['tech','pos','vol','chip','fund','news'];if(g.kind==='long')f.unshift('long');if(g.kind==='short')f.unshift('short');if(g.kind==='revenue')f.unshift('revenue');if(g.kind==='box')f.unshift('box');return f}
 /* 營收訊號提前關注：最上面標大盤開關；空頭時寫明回測不支持進場 */
 function revBanner(g){var sw=(D.market||{}).switch||{}, on=sw.on==='開', ym=(g.month||'').replace('-','/');
   return '<div class="rv-bn '+(on?'on':'off')+'"><b>大盤開關 '+esc(sw.on||'—')+'</b>'+(on?'大盤多頭：回測期間這組持有 10 日平均贏過隨便買。':'大盤'+esc(sw.state||'空頭')+'：回測不支持進場，僅提前關注。')+
-  '<small>'+esc(ym)+' 營收・R1 營收創 12 個月新高＋R2A 年增率連續加速＋R3 營收驚喜前 20%（年增>0），三條全中且有股票期貨。每月營收公布齊後自動更新。歷史統計，不是投資建議。</small></div>'}
+  holdLine(g)+'<small>'+esc(ym)+' 營收・R1 營收創 12 個月新高＋R2A 年增率連續加速＋R3 營收驚喜前 20%（年增>0），三條全中。第一排有股票期貨，第二排沒有。每月營收公布齊後自動更新。歷史統計，不是投資建議。</small></div>'}
+/* 12/18 尾大師：每組都標持有天期、十年勝率、歷史統計不是投資建議 */
+function holdLine(g){return g.hold?'<div class="rv-hold">持有 <b>'+esc(g.hold)+'</b>・'+esc(g.win||'')+'</div>':''}
+function boxBanner(g){var sw=(D.market||{}).switch||{}, on=sw.on==='開';
+  return '<div class="rv-bn box"><b>3 年箱子突破・抱 60 日</b>'+(on?'大盤多頭：十年回測多頭時勝率較高。':'大盤'+esc(sw.state||'空頭')+'：空頭期突破，驗證期 60 日勝率只有 52.8%，回測不建議。')+holdLine(g)+
+  '<small>條件：前 750 個交易日（約 3 年）還原收盤最高÷最低−1 ≤80%，今天收盤突破箱頂；同一檔一年只算第一次。列的是還在 60 日持有期內的訊號'+(g.last?'；最近一次：'+esc(g.last):'')+'。每天收盤後更新。歷史統計，不是投資建議。</small></div>'}
 
 /* ---------- 頁面 ---------- */
 function marketCard(){
@@ -148,7 +160,7 @@ function marketCard(){
   return '<section class="mk" id="market"><div class="mk-row">'+idx('TAIEX')+idx('TPEx')+'</div>'+liveBar()+
     (sw.on?'<div class="mk-sw '+(on?'on':'off')+'"><span>大盤開關</span><b>'+esc(sw.on)+'</b><span>'+esc(sw.state||'')+'・'+esc(sw.season||'')+'</span></div>':'')+(isNum(sw.ma20)?'<div class="mk-note">加權月線 '+fmt(sw.ma20,0)+'、季線 '+fmt(sw.ma60,0)+'；近 20 日 <span class="'+cls(sw.r20)+'">'+pct(sw.r20,1)+'</span></div>':'')+'</section>';
 }
-function liveBar(){var bd=BASE.date.slice(5).replace('-','/'), L=D.live;
+function liveBar(){if(HIST)return '<div class="lv hist"><b>舊資料</b>這是 '+esc(HIST.replace(/-/g,'/'))+' 晚上的看板（當天收盤），不是今天。按上面「回到最新」回來。</div>';var bd=BASE.date.slice(5).replace('-','/'), L=D.live;
   if(MODE!=='live')return '';
   if(!L){var t=tpeNow(), wk=t.wd>=1&&t.wd<=5, today=tpeDate()===BASE.date;
     var msg=today?'今天已收盤，看板已是今天完整收盤資料。':(!wk||t.hm<900)?'未開盤（盤中 09:00～13:30 會每分鐘更新），下面是 '+bd+' 收盤。':LIVE&&!LIVE.ok?'即時資料暫時抓不到，下面是 '+bd+' 收盤，會自動再試。':'即時資料讀取中…';
@@ -163,7 +175,7 @@ function avg(a){a=a.filter(isNum);return a.length?a.reduce(function(x,y){return 
 
 function overview(){
   var h=marketCard();
-  var kinds=[['選股名單','long short revenue'],['追蹤族群','industry']];
+  var kinds=[['選股名單','long short revenue box'],['追蹤族群','industry']];
   kinds.forEach(function(kd){
     var gs=D.groups.filter(function(g){return kd[1].indexOf(g.kind)>=0});
     if(kd[1]==='industry')gs.sort(function(a,b){return (avg(stocksOf(b).map(function(s){return s.pct}))||-99)-(avg(stocksOf(a).map(function(s){return s.pct}))||-99)});
@@ -184,7 +196,7 @@ function overview(){
       h+='<a class="gc" style="--c:'+esc(g.color)+'" href="#g='+encodeURIComponent(g.id)+'" id="g-'+esc(g.id)+'">'+
         '<div class="gc-h">'+(kd[1]==='industry'?'<span class="gc-rk">'+(gi+1)+'</span>':'')+'<span class="gc-name">'+esc(g.name)+'</span><span class="gc-n">'+ss.length+' 檔</span>'+
         '<span class="gc-avg"><b class="'+cls(a)+'">'+(pct(a,2)||'—')+'</b><small>平均漲跌</small></span></div>'+
-        (g.kind==='revenue'?'<div class="gc-rv">'+(((D.market||{}).switch||{}).on==='開'?'大盤多頭':'大盤空頭：回測不支持進場，僅提前關注')+'</div>':'')+'<div class="gc-meta"><span>漲 <b class="up">'+ups+'</b>　跌 <b class="dn">'+dns+'</b></span>'+naNote(ss)+(g.note?'<span class="gc-note">'+esc(g.note)+'</span>':'')+
+        (g.kind==='revenue'?'<div class="gc-rv">'+(((D.market||{}).switch||{}).on==='開'?'大盤多頭':'大盤空頭：回測不支持進場，僅提前關注')+'</div>':'')+(g.hold?'<div class="gc-hold">持有 '+esc(g.hold)+'・'+esc((g.win||'').split('，')[0].split('；')[0])+'・歷史統計，不是投資建議</div>':'')+'<div class="gc-meta"><span>漲 <b class="up">'+ups+'</b>　跌 <b class="dn">'+dns+'</b></span>'+naNote(ss)+(g.note?'<span class="gc-note">'+esc(g.note)+'</span>':'')+
         (has20?'<span>站上月線 <b>'+on20+'</b>/'+ss.length+'</span>':'')+(isNum(a)&&isNum(txp)?'<span>比大盤 <b class="'+cls(a-txp)+'">'+pct(a-txp,2)+'</b></span>':'')+'</div>'+
         tiles+(sg.length?'<div class="gc-sig">訊號：'+sg.slice(0,4).join('；')+(sg.length>4?'；…等 '+sg.length+' 檔':'')+'</div>':'')+'<span class="gc-go">看全部指標 ›</span></a>';
     });
@@ -204,7 +216,7 @@ function groupPage(g,fk,sk){
   var ss=stocksOf(g), fs=facetsFor(g);
   if(fs.indexOf(fk)<0)fk=fs[0];
   var wide=WIDE(), show=wide?fs:[fk];
-  var h='<button class="gp-back" onclick="location.hash=\'\'">‹ 回族群總表</button>'+(g.kind==='revenue'?revBanner(g):'');
+  var h='<button class="gp-back" onclick="location.hash=\'\'">‹ 回族群總表</button>'+(g.kind==='revenue'?revBanner(g):g.kind==='box'?boxBanner(g):'');
   var ga=avg(ss.map(function(s){return s.pct})), tx=(D.market||{}).TAIEX||{};
   h+='<div class="gp-sum"><span>平均 <b class="'+cls(ga)+'">'+(pct(ga,2)||'—')+'</b></span><span>比大盤 <b class="'+cls(ga-tx.pct)+'">'+(isNum(ga)&&isNum(tx.pct)?pct(ga-tx.pct,2):'—')+'</b></span><span>站上月線 <b>'+ss.filter(function(s){return s.up20===true}).length+'</b>/'+ss.length+'</span>'+naNote(ss)+(g.note?'<span class="gc-note">'+esc(g.note)+'</span>':'')+'</div>';
   h+='<div class="gp-sort">排序：'+Object.keys(SORTS).map(function(k){return '<button data-s="'+k+'" class="'+(k===sk?'on':'')+'">'+SORTS[k].n+'</button>'}).join('')+'</div>';
@@ -260,9 +272,12 @@ function bigChart(s){
   return g;
 }
 function kv(label,val,style,note){return '<div class="kv"'+(style?' style="'+style+'"':'')+'><span>'+esc(label)+'</span><b>'+(val==null?'—':val)+'</b>'+(note?'<small>'+esc(note)+'</small>':'')+'</div>'}
+/* 12/18 尾大師：個股要能一按就看日線、週線（開 Goodinfo 的 K 線圖，另開分頁） */
+function chartLinks(s){var u='https://goodinfo.tw/tw/ShowK_Chart.asp?STOCK_ID='+encodeURIComponent(s.code)+'&CHT_CAT=';
+  return '<div class="kl"><a href="'+u+'DATE" target="_blank" rel="noopener">日線圖 ↗</a><a href="'+u+'WEEK" target="_blank" rel="noopener">週線圖 ↗</a><a href="https://tw.stock.yahoo.com/quote/'+encodeURIComponent(s.code)+(s.market==='上櫃'?'.TWO':'.TW')+'/technical-analysis" target="_blank" rel="noopener">Yahoo 技術分析 ↗</a></div>'}
 function detail(s,g){
   var back=g?'g='+encodeURIComponent(g.id):'';
-  var h='<button class="gp-back" onclick="location.hash=\''+back+'\'">‹ 回'+(g?esc(g.name):'總表')+'</button>';
+  var h='<button class="gp-back" onclick="location.hash=\''+back+'\'">‹ 回'+(g?esc(g.name):'總表')+'</button>'+chartLinks(s);
   var ev='';if(s.disp)ev+='<div class="dt-ev ev-'+s.disp+'">'+badges({disp:s.disp})+DISP[s.disp][1]+(s.dispEnd?'，處置到 '+esc(s.dispEnd.slice(5).replace('-','/')):'')+'</div>';
   var cn=daysTo(s.conf);if(cn!=null&&cn>=0)ev+='<div class="dt-ev ev-f"><i class="bdg b-f">法</i>法說會 '+esc(s.conf.slice(5).replace('-','/'))+(cn===0?'（今天）':'（還有 '+cn+' 天）')+'</div>';
   if(signals(s).length)ev+='<div class="dt-ev">技術訊號：'+sigTags(s)+'</div>';
@@ -293,11 +308,15 @@ function render(){
   var q=new URLSearchParams(location.hash.replace(/^#/,'')), gid=q.get('g'), fk=q.get('f')||'tech';
   var g=gid&&D.groups.filter(function(x){return x.id===gid})[0];
   if(g&&g.kind==='revenue'&&!q.get('f'))fk='revenue';
+  if(g&&g.kind==='box'&&!q.get('f'))fk='box';
   var dd=new Date(D.date+'T12:00:00+08:00');$('bd-date').textContent=(+D.date.slice(5,7))+'/'+(+D.date.slice(8,10))+'（'+'日一二三四五六'[dd.getUTCDay()]+'）'+(D.live?(D.live.closed?'收盤（即時）':'盤中 '+D.live.t.slice(0,5)):'收盤');
   $('bd-pills').innerHTML='<a class="bd-pill'+(g?'':' on')+'" href="#">總表</a>'+D.groups.map(function(x){return '<a class="bd-pill'+(g&&g.id===x.id?' on':'')+'" href="#g='+encodeURIComponent(x.id)+'">'+esc(x.name)+'</a>'}).join('');
   var bd0=BASE?BASE.date:D.date, dw=new Date(bd0+'T12:00:00+08:00');
   $('bd-mode').innerHTML=['close','live'].map(function(m){return '<button class="bd-md'+(MODE===m?' on':'')+'" data-m="'+m+'">'+(m==='close'?'收盤 '+(+bd0.slice(5,7))+'/'+(+bd0.slice(8,10))+'（'+'日一二三四五六'[dw.getUTCDay()]+'）':'盤中即時')+'</button>'}).join('');
-  Array.prototype.forEach.call(document.querySelectorAll('.bd-md'),function(b){b.onclick=function(){setMode(b.getAttribute('data-m'))}});
+  if(HIST)$('bd-mode').innerHTML='<button class="bd-md on">看 '+(+HIST.slice(5,7))+'/'+(+HIST.slice(8,10))+'（'+'日一二三四五六'[dw.getUTCDay()]+'）的看板</button><button class="bd-md" data-m="live">回到最新</button>';
+  var hb=$('bd-histw');if(!hb){hb=document.createElement('div');hb.id='bd-histw';$('bd-mode').parentNode.insertBefore(hb,$('bd-mode').nextSibling)}
+  hb.innerHTML=HDATES.length?histBar():'';var hs=$('bd-hsel');if(hs)hs.onchange=function(){loadDay(hs.value);try{history.replaceState(null,'',location.pathname+(hs.value?'?d='+hs.value:'')+location.hash)}catch(e){}};
+  Array.prototype.forEach.call(document.querySelectorAll('.bd-md[data-m]'),function(b){b.onclick=function(){setMode(b.getAttribute('data-m'))}});
   var sc=q.get('c'), st=sc&&D.stocks[sc];
   if(st){
     $('bd-title').textContent=st.name+' '+st.code;
@@ -307,7 +326,7 @@ function render(){
   }else if(g){
     var ss=stocksOf(g);
     $('bd-title').textContent=g.name+'：'+ss.length+' 檔';
-    $('bd-sub').textContent=g.kind==='long'?'多頭雙榜＋搜股2・技術面、籌碼面、基本面':g.kind==='short'?'空頭候選・技術面、籌碼面、基本面':g.kind==='revenue'?'月營收三條全中・有股票期貨・提前關注':'技術面、籌碼面、基本面一頁看完';
+    $('bd-sub').textContent=g.kind==='long'?'多頭雙榜＋搜股2・技術面、籌碼面、基本面':g.kind==='short'?'空頭候選・技術面、籌碼面、基本面':g.kind==='revenue'?'月營收三條全中・抱 10 日・提前關注':g.kind==='box'?'3 年箱子突破・抱 60 日・營收、EPS、法人一起看':'技術面、籌碼面、基本面一頁看完';
     $('bd-main').innerHTML=liveBar()+groupPage(g,fk,q.get('s')||'def');
     Array.prototype.forEach.call(document.querySelectorAll('.gp-sort button'),function(b){b.onclick=function(){var p=new URLSearchParams(location.hash.slice(1));p.set('s',b.getAttribute('data-s'));location.hash=p.toString()}});
     Array.prototype.forEach.call(document.querySelectorAll('tr.row'),function(r){r.onclick=function(){var p=new URLSearchParams(location.hash.slice(1));p.set('c',r.getAttribute('data-code'));location.hash=p.toString()}});
@@ -400,7 +419,19 @@ function pollLive(){
 function schedule(){clearInterval(liveTimer);var t=tpeNow();
   if(MODE==='live'&&t.wd>=1&&t.wd<=5&&t.hm>=855&&t.hm<1340)liveTimer=setInterval(function(){if(!document.hidden)pollLive()},60000)}
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&BASE&&MODE==='live'){pollLive();schedule()}});
-function setMode(m){MODE=m;var y=W.scrollY;D=merged();render();W.scrollTo(0,y);if(m==='live'){pollLive();schedule()}else{clearInterval(liveTimer);clearTimeout(retryTimer)}}
-fetch('/board/data/latest.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){BASE=j;MODE=liveDefault()?'live':'close';snapLoad();D=merged();render();W.scrollTo(0,0);if(MODE==='live'){pollLive();schedule()}})
+/* 12/18 尾大師：要能選日期看以前的看板。歷史在 /board/data/hist/YYYY-MM-DD.json，清單 hist/index.json。
+   看舊日期時只顯示當天收盤、不接盤中即時；按「回到最新」或選「最新」回來。 */
+var LATEST=null, HDATES=[], HIST=null;
+function histBar(){
+  var opts='<option value="">最新（'+(LATEST?esc(LATEST.date.slice(5).replace('-','/')):'')+'）</option>'+HDATES.filter(function(d){return !LATEST||d!==LATEST.date}).map(function(d){var w=new Date(d+'T12:00:00+08:00');return '<option value="'+d+'"'+(HIST===d?' selected':'')+'>'+(+d.slice(5,7))+'/'+(+d.slice(8,10))+'（'+'日一二三四五六'[w.getUTCDay()]+'）</option>'}).join('');
+  return '<label class="bd-hist">看以前的看板 <select id="bd-hsel">'+opts+'</select></label>'}
+function loadDay(d){
+  if(!d||(LATEST&&d===LATEST.date)){HIST=null;BASE=LATEST;MODE=liveDefault()?'live':'close';D=merged();render();W.scrollTo(0,0);if(MODE==='live'){pollLive();schedule()}return}
+  clearInterval(liveTimer);clearTimeout(retryTimer);
+  fetch('/board/data/hist/'+d+'.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){HIST=d;BASE=j;MODE='close';D=j;render();W.scrollTo(0,0)})
+    .catch(function(){alertBar('這一天的看板沒有存到')})}
+function alertBar(t){var m=$('bd-main');m.insertAdjacentHTML('afterbegin','<p class="bd-loading">'+esc(t)+'</p>')}
+function setMode(m){if(HIST&&m==='live'){loadDay('');return}MODE=m;var y=W.scrollY;D=merged();render();W.scrollTo(0,y);if(m==='live'){pollLive();schedule()}else{clearInterval(liveTimer);clearTimeout(retryTimer)}}
+fetch('/board/data/latest.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){LATEST=j;fetch('/board/data/hist/index.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(x){HDATES=x.dates||[];render()}).catch(function(){});BASE=j;var qd=new URLSearchParams(location.search).get('d');if(qd&&/^\d{4}-\d{2}-\d{2}$/.test(qd)&&qd!==j.date){loadDay(qd);return}MODE=liveDefault()?'live':'close';snapLoad();D=merged();render();W.scrollTo(0,0);if(MODE==='live'){pollLive();schedule()}})
   .catch(function(){$('bd-main').innerHTML='<p class="bd-loading">資料讀取失敗，請稍後重新整理。</p>'});
 })();
