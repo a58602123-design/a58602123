@@ -1,9 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
+  "regions": ["hnd1"],
   "functions": {
     "api/taigi.js": {
       "maxDuration": 55
+    },
+    "api/live.js": {
+      "maxDuration": 20
     }
   },
   "headers": [
