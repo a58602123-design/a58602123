@@ -271,7 +271,7 @@ def main(src, ymd):
         cand = sorted(glob.glob(os.path.join(src, '長抱60日_*.csv')))
         lp = cand[-1] if cand else lp
     lrows = rd(lp)
-    if lrows:
+    if os.path.exists(lp):  # 只有標題列（0 檔）也要顯示這一組，寫「今天 0 檔」
         today = datetime.date(int(ymd[:4]), int(ymd[4:6]), int(ymd[6:8]))
         g = {'id': '長抱60日', 'name': '長抱 60 日', 'kind': 'long60', 'color': '#0e7490', 'codes': [],
              'hold': '60 日', 'win': '十年勝率 61.1%／61.0%（訓練／驗證），扣成本平均 +12.8%／+15.6%，隨便買 54.6%／52.5%、+4.0%／+5.2%；最差 −61%，未測停損'}
@@ -287,6 +287,8 @@ def main(src, ymd):
             if r['代號'] in g['codes']: g['codes'].remove(r['代號'])
             g['codes'].insert(0, r['代號'])  # 最新的排前面
         if last: g['last'] = '%s %s（%s）' % (last['名稱'], last['代號'], last['日期'])
+        n_today = sum(1 for r in lrows if r.get('日期') == today.isoformat() and is_code(r.get('代號')))
+        g['note'] = '今天 %d 檔' % n_today + ('' if g['codes'] else '，60 日持有期內也沒有')
         groups[g['id']] = g
         order.insert(order.index('箱子突破') + 1 if '箱子突破' in order else 2, g['id'])
 
