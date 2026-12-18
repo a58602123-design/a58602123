@@ -242,8 +242,24 @@ tr.rv-tog-row td{padding:0 6px;background:#fff}
 .kl{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
 .kl a{flex:1 1 30%;text-align:center;padding:10px 6px;border-radius:10px;background:#1f2937;color:#fff;font-size:17px;font-weight:700;text-decoration:none}
 #bd-histw{margin-top:8px}
-.bd-hist{display:flex;align-items:center;gap:8px;color:#e5e7eb;font-size:16px}
-.bd-hist select{flex:1;font-size:17px;padding:8px 10px;border-radius:10px;border:0;background:#fff;color:#111}
+.bd-hist{color:#e5e7eb;font-size:16px}
+.hq-t{font-size:16px;font-weight:700;margin-bottom:6px}.hq-t small{font-weight:400;color:#9ca3af;margin-left:8px;font-size:14px}
+.hq-r{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.hq{font-size:16px;font-weight:700;padding:7px 2px;border-radius:10px;border:0;background:#374151;color:#fff;line-height:1.2}
+.hq small{display:block;font-size:13px;font-weight:400;color:#d1d5db}
+.hq.on{background:#f59e0b;color:#111}.hq.on small{color:#111}
+.hq:disabled{opacity:.45}
+.hq-cal{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:16px}
+.hq-cal input{flex:1;font-size:17px;padding:7px 10px;border-radius:10px;border:0;background:#fff;color:#111;min-height:40px}
+.hq-n{margin-top:6px;font-size:14px;color:#fcd34d}
+.ap{border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;background:#fff}
+.ap-r{display:flex;align-items:center;gap:8px;padding:9px 10px;border-top:1px solid #f1f5f9;font-size:16px}
+.ap-r:first-child{border-top:0}.ap-r.on{background:#fff7e6}
+.ap-d{font-weight:700;color:#1d4ed8;white-space:nowrap;cursor:pointer;text-decoration:underline}
+.ap-gs{flex:1;display:flex;flex-wrap:wrap;gap:4px}
+.ap-g{font-size:14px;padding:2px 7px;border-radius:8px;background:#eef2ff;color:#3730a3;cursor:pointer}
+.ap-c{text-align:right;white-space:nowrap;font-size:15px}.ap-c b{display:block;font-size:15px}
+.ap-n{font-size:14px;color:#6b7280;margin:6px 2px}
 .lv.hist{background:#fff7e6;border:1px solid #f5d08a}
 
 /* 12/18 窄欄不疊字：營收、突破欄不換行、字縮小 */
@@ -266,3 +282,22 @@ tr.rv-tog-row td{padding:0 6px;background:#fff}
 .gc-rv.tch{background:#fff7ed;color:#7c2d12}
 .ev-tch .tch-i{margin-top:4px}.ev-tch .tch-i small{display:block;color:#7b8494}
 .tchc span{display:block}
+
+/* 12/18 新資訊頁 */
+.fd-note{color:var(--mute);font-size:14px;margin:4px 4px 10px}
+.fd{background:#fff;border-radius:14px;padding:12px 14px;margin:0 0 12px}
+.fd-m{font-size:14px;color:var(--mute);font-weight:600}
+.fd-t{margin:4px 0 8px;font-size:19px;line-height:1.35}
+.fd-t a{color:inherit;text-decoration:none}
+.fd-img img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}
+.fd-ss{margin-top:8px}
+.fd-s{border-top:1px solid var(--line);padding:8px 0}
+.fd-sh{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:17px}
+.fd-sh a{color:inherit;text-decoration:none}
+.fd-sh b{font-size:18px}
+.fv{font-size:13px;font-weight:700;padding:1px 6px;border-radius:5px}
+.fv-up{background:var(--up-bg);color:var(--up)}.fv-dn{background:var(--dn-bg);color:var(--dn)}.fv-mid{background:#eef0f3;color:var(--ink2)}
+.fstf{font-size:12px;font-weight:700;padding:1px 6px;border-radius:5px;background:#e0e7ff;color:#3730a3}.fstf.no{background:#f3f4f6;color:#6b7280}
+.fk{margin-left:auto;display:inline-flex;gap:6px}
+.fk a{font-size:14px;font-weight:700;padding:4px 10px;border-radius:8px;background:#1f2937;color:#fff;text-decoration:none}
+.fd-say{font-size:15px;color:var(--ink2);line-height:1.45;margin-top:4px}
