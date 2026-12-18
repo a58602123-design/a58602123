@@ -326,6 +326,10 @@ def main(src, ymd):
             if rec['bull'] or rec['mid']: g['codes'].append(code)
         g['codes'].sort(key=lambda c: (-stocks[c]['rec']['n'], c))
         if sig: g['sigDate'] = next(iter(sig.values())).get('日期', '')
+        # 12/19 尾大師選卡「⭐ 旁邊標上可靠度」：老師可靠度.csv（來源,燈號,說明）
+        rp = os.path.join(src, '老師可靠度.csv')
+        if not os.path.exists(rp): rp = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', '老師可靠度.csv')
+        g['rel'] = {r['來源']: {'light': r.get('燈號', ''), 't': r.get('說明', '')} for r in rd(rp) if r.get('來源')}
         groups[g['id']] = g; order.insert(0, g['id'])
 
     # 12/17 尾大師：選股名單（多頭名單、空頭&狂飆）只列有股票期貨的個股；21:39 追蹤族群（NAND、CPO…）也一樣。

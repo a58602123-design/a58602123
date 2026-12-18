@@ -62,6 +62,10 @@ var DISP={'注':['注','注意股（證交所／櫃買公告）'],'處':['處','
 function daysTo(d){if(!d)return null;var t=new Date(d+'T00:00:00+08:00'), b=new Date((BASE||D).date+'T00:00:00+08:00');return Math.round((t-b)/864e5)}
 /* 12/18 尾大師：多位老師一樣有推薦的要特別標記；N 字線型或開始飆漲要特別提醒 */
 var TSHORT={'陳於晨':'於晨','黎志建Vic':'Vic','萬寶投顧研究部':'萬寶'};function tShort(x){return TSHORT[x]||x}
+/* 12/19 尾大師選卡：⭐ 旁邊標上老師可靠度（近半年回測） */
+var RELC={'紅燈':'🔴','綠燈':'🟢','黃燈':'🟡','樣本不足':'⚪','未回測':'⚪'};
+function relOf(x){var g=(D.groups||[]).filter(function(g){return g.kind==='teacher'})[0];return g&&g.rel?g.rel[x]:null}
+function tRel(x){var r=relOf(x);return tShort(x)+(r&&r.light==='紅燈'?'🔴':'')}
 function recN(s){return s.rec?s.rec.n||0:0}
 function recAlerts(s){var r=s.rec,o=[];if(!r)return o;
   if(r.nz==='N字成立')o.push(['hot','N字再突破']);
@@ -129,7 +133,7 @@ var COLS={
   l60f:{h:'基本面',sub:'近 3 月年增',w:22,td:function(s){var b=s.l60||{};return {html:b.fund?'<small class="l60f">'+esc(b.fund)+'</small>':NA()}}},
   bxd:{h:'突破日',sub:'突破收盤',w:16,td:function(s){var b=s.box||{};return {html:'<div class="cell2"><b>'+esc((b.d||'').slice(5).replace('-','/'))+'</b><span>'+(price(b.c)||'—')+'</span></div>'}}},
   bxr:{h:'突破後',sub:'到今天',w:14,td:function(s){var b=s.box||{};var v=isNum(b.c)&&isNum(s.close)?(s.close/b.c-1)*100:null;return {html:isNum(v)?pct(v,1):NA(),style:heat(v,20)}}},
-  tch:{h:'老師',sub:'看多・看空',w:30,td:function(s){var r=s.rec||{};var n=r.n||0;return {html:'<div class="cell2 tchc"><b>'+(n>=2?'⭐ ':'')+(n?n+' 位看多':'提及')+'</b><span>'+esc((r.bull||[]).concat((r.mid||[]).map(function(x){return x+'（提及）'})).map(tShort).join('、'))+'</span>'+((r.bear||[]).length?'<span class="dn">看空：'+esc(r.bear.map(tShort).join('、'))+'</span>':'')+'</div>',cls:'txt',style:n>=2?'background:#fff7ed':''}}},
+  tch:{h:'老師',sub:'看多・看空',w:30,td:function(s){var r=s.rec||{};var n=r.n||0;return {html:'<div class="cell2 tchc"><b>'+(n>=2?'⭐ ':'')+(n?n+' 位看多':'提及')+'</b><span>'+esc((r.bull||[]).concat((r.mid||[]).map(function(x){return x+'（提及）'})).map(function(x){var m=x.indexOf('（提及）')>0;return tRel(x.replace('（提及）',''))+(m?'（提及）':'')}).join('、'))+'</span>'+((r.bear||[]).length?'<span class="dn">看空：'+esc(r.bear.map(tShort).join('、'))+'</span>':'')+'</div>',cls:'txt',style:n>=2?'background:#fff7ed':''}}},
   nz:{h:'線型',sub:'N字・飆漲',w:26,td:function(s){var t=recTags(s);return {html:t||'<span class="na">'+esc((s.rec||{}).nz||'—')+'</span>',cls:'txt'}}},
   rsur:{h:'驚喜分數',sub:'越高越超預期',w:12,td:function(s){var v=(s.revsig||{}).sur;return {html:isNum(v)?fmt(v,2):NA()}}},
   sscore:{h:'空頭分',sub:'越負越空',w:16,td:function(s){var v=(s.short||{}).score;return {html:isNum(v)?(v>0?'+':'')+v:NA(),style:heat(v,3)}}},
@@ -161,7 +165,7 @@ function facetsFor(g){var f=['tech','pos','vol','chip','fund'];/* 12/18 22:43 �
 function tchBanner(g){var ss=stocksOf(g).concat(noStfOf(g)), hot=ss.filter(function(s){return recAlerts(s).some(function(x){return x[0]==='hot'})}), wt=ss.filter(function(s){return recAlerts(s).some(function(x){return x[0]==='wait'})});
   function nm(s){return '<b>'+(recN(s)>=2?'⭐':'')+esc(s.name)+' '+esc(s.code)+'</b>'+recTags(s)}
   return '<div class="rv-bn tch"><b>老師推薦・特別提醒</b>'+(hot.length?'<div class="tch-hot">'+hot.map(nm).join('<br>')+'</div>':'今天沒有 N 字再突破或開始飆漲。')+(wt.length?'<div class="tch-wait">'+wt.map(nm).join('<br>')+'</div>':'')+
-  holdLine(g)+'<small>⭐＝最近 90 天有 2 位以上老師看多（於晨、Vic 黎志建、萬寶投顧研究部、價值股雷達…）。「提及」＝講到但沒說看多看空。N 字＝收盤突破前 250 日最高且量 ≥20 日均量 1.5 倍→休息 3～30 個交易日、回檔 ≤15%→收盤再突破這波高點。開始飆漲＝漲幅 ≥5% 且量 ≥20 日均量 2 倍（盤中只看漲幅 ≥5%）。'+(g.sigDate?'線型狀態是 '+esc(g.sigDate.slice(5).replace('-','/'))+' 收盤判斷。':'')+'老師說法是講者觀點，歷史統計，不是投資建議。</small></div>'}
+  holdLine(g)+'<small>⭐＝最近 90 天有 2 位以上老師看多（於晨、Vic 黎志建、萬寶投顧研究部、價值股雷達…）。「提及」＝講到但沒說看多看空。N 字＝收盤突破前 250 日最高且量 ≥20 日均量 1.5 倍→休息 3～30 個交易日、回檔 ≤15%→收盤再突破這波高點。開始飆漲＝漲幅 ≥5% 且量 ≥20 日均量 2 倍（盤中只看漲幅 ≥5%）。'+(g.sigDate?'線型狀態是 '+esc(g.sigDate.slice(5).replace('-','/'))+' 收盤判斷。':'')+'老師說法是講者觀點，歷史統計，不是投資建議。</small>'+(g.rel?'<div class="tch-rel"><b>老師可靠度（近半年回測）</b>'+Object.keys(g.rel).map(function(k){var r=g.rel[k];return '<div>'+(RELC[r.light]||'')+' <b>'+esc(tShort(k))+'</b> '+esc(r.light)+'：'+esc(r.t)+'</div>'}).join('')+'<small>⭐ 只代表 2 位以上老師都看多，不代表比較準。</small></div>':'')+'</div>'}
 /* 營收訊號提前關注：最上面標大盤開關；空頭時寫明回測不支持進場 */
 function revBanner(g){var sw=(D.market||{}).switch||{}, on=sw.on==='開', ym=(g.month||'').replace('-','/');
   return '<div class="rv-bn '+(on?'on':'off')+'"><b>大盤開關 '+esc(sw.on||'—')+'</b>'+(on?'大盤多頭：回測期間這組持有 10 日平均贏過隨便買。':'大盤'+esc(sw.state||'空頭')+'：回測不支持進場，僅提前關注。')+
@@ -310,7 +314,7 @@ function detail(s,g){
   var ev='';if(s.disp)ev+='<div class="dt-ev ev-'+s.disp+'">'+badges({disp:s.disp})+DISP[s.disp][1]+(s.dispEnd?'，處置到 '+esc(s.dispEnd.slice(5).replace('-','/')):'')+'</div>';
   var cn=daysTo(s.conf);if(cn!=null&&cn>=0)ev+='<div class="dt-ev ev-f"><i class="bdg b-f">法</i>法說會 '+esc(s.conf.slice(5).replace('-','/'))+(cn===0?'（今天）':'（還有 '+cn+' 天）')+'</div>';
   if(signals(s).length)ev+='<div class="dt-ev">技術訊號：'+sigTags(s)+'</div>';
-  if(s.rec)ev+='<div class="dt-ev ev-tch">'+(recN(s)>=2?'<i class="bdg b-star">⭐</i><b>'+recN(s)+' 位老師看多</b>　':'<b>老師提到</b>　')+recTags(s)+(s.rec.items||[]).map(function(x){return '<div class="tch-i">'+esc(x.d.slice(5).replace('-','/'))+' <b>'+esc(x.src)+'</b>（'+esc(x.view)+'）'+esc(x.t)+(x.from?'<small>'+esc(x.from)+'</small>':'')+'</div>'}).join('')+'<small>講者觀點，不是投資建議</small></div>';
+  if(s.rec)ev+='<div class="dt-ev ev-tch">'+(recN(s)>=2?'<i class="bdg b-star">⭐</i><b>'+recN(s)+' 位老師看多</b>（'+esc((s.rec.bull||[]).map(tRel).join('、'))+'）　':'<b>老師提到</b>　')+recTags(s)+(s.rec.items||[]).map(function(x){return '<div class="tch-i">'+esc(x.d.slice(5).replace('-','/'))+' <b>'+esc(tRel(x.src))+'</b>（'+esc(x.view)+'）'+esc(x.t)+(x.from?'<small>'+esc(x.from)+'</small>':'')+'</div>'}).join('')+'<small>講者觀點，不是投資建議</small></div>';
   h+=ev;
   h+='<section class="dt"><div class="dt-top"><div><div class="dt-px">'+(price(s.close)||'—')+'</div><div class="mk-chg '+cls(s.pct)+'">'+(pct(s.pct,2)||'')+(s.pctNote?'<small class="dt-note">'+esc(s.pctNote)+'</small>':'')+'</div></div>'+maTri(s)+'</div>'+bigChart(s)+'</section>';
   (s.picks||[]).forEach(function(p){h+='<div class="dt-pick"><span class="tag long">'+esc(p.src)+'・'+esc(p.board)+(isNum(p.rank)?' 第'+p.rank+'名':'')+'</span> '+esc(p.pattern)+'　突破 '+(price(p.trigger)||'—')+'／失效 '+(price(p.stop)||'—')+'</div>'});
