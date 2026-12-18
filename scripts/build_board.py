@@ -6,6 +6,7 @@
   收盤.csv、大盤開關.csv、多頭雙榜.csv、搜股2.csv（可無）、空頭.csv（空頭分析總表轉成的 CSV，可無）、
   看板指標.csv（小主機產的技術/籌碼/基本面指標，可無；沒有時網頁那些欄顯示「—」）
   箱子突破.csv（3 年箱子突破訊號，代號,名稱,訊號日,訊號收盤,箱頂,箱底；可無）
+  長抱60日.csv 或 長抱60日_YYYYMMDD.csv（先基本面再線型，日期,代號,名稱,有股期,線型,基本面說明,大盤,收盤；可無）
   營收月表.csv（revenue_signal.py 一起寫，全部股票當月營收年增、月增；可無）
   營收訊號.csv（scripts/revenue_signal.py 從月營收檔算的 R1＋R2A＋R3 三條全中名單，可無）
   老師推薦.csv（日期,來源,代號,名稱,看法,說法,出處；輸入資料夾沒有就讀 repo 的 data/老師推薦.csv）
@@ -27,7 +28,7 @@
 只修一份已產好的 latest.json（不重跑整份）：
   python3 scripts/build_board.py --patch <latest.json> <放 twse.csv、tpex.csv 的資料夾>
 """
-import csv, json, sys, os, re, datetime
+import glob, csv, json, sys, os, re, datetime
 
 def rd(path):
     if not os.path.exists(path):
@@ -261,6 +262,33 @@ def main(src, ymd):
             if r['代號'] not in g['codes']: g['codes'].append(r['代號'])
         if last: g['last'] = '%s %s（%s）' % (last['名稱'], last['代號'], last['訊號日'])
         groups[g['id']] = g; order.insert(3 if '營收訊號' in groups else 2, g['id'])
+
+    # 12/19 06:35 尾大師選卡「2 進掃描」：「先基本面再線型、抱 60 日」進選股看板，標「長抱 60 日」。
+    # 長抱60日.csv 或 長抱60日_YYYYMMDD.csv（空頭&狂飆每天收盤後產；日期,代號,名稱,有股期,線型,基本面說明,大盤,收盤）。
+    # 基本面關：近 3 個月營收年增都 >0、平均 ≥15%、最新月創 11 個月新高；線型任一：N字／華固型／ANT型。只列 90 個日曆天內（約 60 個交易日持有期）。
+    lp = os.path.join(src, '長抱60日.csv')
+    if not os.path.exists(lp):
+        cand = sorted(glob.glob(os.path.join(src, '長抱60日_*.csv')))
+        lp = cand[-1] if cand else lp
+    lrows = rd(lp)
+    if lrows:
+        today = datetime.date(int(ymd[:4]), int(ymd[4:6]), int(ymd[6:8]))
+        g = {'id': '長抱60日', 'name': '長抱 60 日', 'kind': 'long60', 'color': '#0e7490', 'codes': [],
+             'hold': '60 日', 'win': '十年勝率 61.1%／61.0%（訓練／驗證），扣成本平均 +12.8%／+15.6%，隨便買 54.6%／52.5%、+4.0%／+5.2%；最差 −61%，未測停損'}
+        last = None
+        for r in sorted(lrows, key=lambda r: r.get('日期', '')):
+            if not is_code(r.get('代號')): continue
+            try: d = datetime.date.fromisoformat(r['日期'])
+            except ValueError: continue
+            last = r
+            if (today - d).days > 90 or d > today: continue
+            s = base(r['代號'], r['名稱'])
+            s['l60'] = {'d': r['日期'], 'trig': r.get('線型', ''), 'fund': r.get('基本面說明', ''), 'mkt': r.get('大盤', ''), 'c': num(r.get('收盤'))}
+            if r['代號'] in g['codes']: g['codes'].remove(r['代號'])
+            g['codes'].insert(0, r['代號'])  # 最新的排前面
+        if last: g['last'] = '%s %s（%s）' % (last['名稱'], last['代號'], last['日期'])
+        groups[g['id']] = g
+        order.insert(order.index('箱子突破') + 1 if '箱子突破' in order else 2, g['id'])
 
     # 12/18 22:03 尾大師：於晨、Vic 等老師一樣有推薦的要特別標記（⭐）；線型到 N 字或開始飆漲要特別提醒。
     # 只算最近 90 天；同一位老師同一檔只算最新一次；看多老師 ≥2 位＝特別推薦。「提及」不算看多，但一樣列出、一樣判斷線型。
