@@ -7,7 +7,8 @@
   - R3 營收驚喜前 20%＋年增>0：驚喜＝(YoY(t) − 前 12 個月 YoY 平均) ÷ 前 12 個月 YoY 標準差，全部 4 碼股票排名前 20%
   - 價格門檻：當日收盤 ≥10、當日成交值 ≥2 千萬（原定義是 20 日均成交值，這裡用單日近似）
   - 月份預設：資料裡最新、而且有 ≥800 家公布的月份（每月 10 日前公布不齊時，沿用上個月）
-輸出欄：代號,名稱,市場,營收年月,收盤,成交值億,年增率%,驚喜分數,R1,R2A,R3
+輸出欄：代號,名稱,市場,營收年月,收盤,成交值億,年增率%,月增率%,驚喜分數,R1,R2A,R3
+另外在輸出 CSV 同資料夾寫 營收月表.csv（全部 4 碼股票該月的 年增率%、月增率%，給看板每檔附營收用）
 """
 import csv, gzip, io, os, sys, statistics as st
 
@@ -59,7 +60,9 @@ def main(rev_path, mkt_dir, out_path, ym=None):
         if all(x is not None for x in py):
             sd = st.stdev(py)
             if sd > 0: sur = (y0 - st.mean(py)) / sd
-        rows.append({'code': code, 'yoy': y0, 'sur': sur, 'R1': r1, 'R2A': r2a})
+        rp = R.get(prev(ym, 1))
+        mom = (r0 / rp - 1) * 100 if rp else None
+        rows.append({'code': code, 'yoy': y0, 'mom': mom, 'sur': sur, 'R1': r1, 'R2A': r2a})
     ranked = sorted([x for x in rows if x['sur'] is not None], key=lambda x: -x['sur'])
     cut = int(len(ranked) * 0.2)
     top = {x['code'] for x in ranked[:cut]}
@@ -74,9 +77,14 @@ def main(rev_path, mkt_dir, out_path, ym=None):
     hits.sort(key=lambda t: -t[0]['sur'])
     with open(out_path, 'w', encoding='utf-8', newline='') as fo:
         w = csv.writer(fo)
-        w.writerow(['代號', '名稱', '市場', '營收年月', '收盤', '成交值億', '年增率%', '驚喜分數', 'R1', 'R2A', 'R3'])
+        w.writerow(['代號', '名稱', '市場', '營收年月', '收盤', '成交值億', '年增率%', '月增率%', '驚喜分數', 'R1', 'R2A', 'R3'])
         for x, m in hits:
-            w.writerow([x['code'], m['name'], m['mk'], ym, m['c'], round(m['tv'] / 1e8, 2), x['yoy'], round(x['sur'], 2), 1, 1, 1])
+            w.writerow([x['code'], m['name'], m['mk'], ym, m['c'], round(m['tv'] / 1e8, 2), x['yoy'], '' if x['mom'] is None else round(x['mom'], 1), round(x['sur'], 2), 1, 1, 1])
+    with open(os.path.join(os.path.dirname(os.path.abspath(out_path)), '營收月表.csv'), 'w', encoding='utf-8', newline='') as fo:
+        w = csv.writer(fo)
+        w.writerow(['代號', '營收年月', '年增率%', '月增率%'])
+        for x in rows:
+            w.writerow([x['code'], ym, x['yoy'], '' if x['mom'] is None else round(x['mom'], 1)])
     print('營收月份 %s：%d 家有營收、R3 前 20%% 取 %d 家，三條全中且過價量門檻 %d 檔' % (ym, len(rows), cut, len(hits)))
 
 if __name__ == '__main__':

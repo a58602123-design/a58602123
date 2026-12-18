@@ -5,6 +5,8 @@
 輸入資料夾裡放（檔名固定，從 Drive 讀出後存成 UTF-8）：
   收盤.csv、大盤開關.csv、多頭雙榜.csv、搜股2.csv（可無）、空頭.csv（空頭分析總表轉成的 CSV，可無）、
   看板指標.csv（小主機產的技術/籌碼/基本面指標，可無；沒有時網頁那些欄顯示「—」）
+  箱子突破.csv（3 年箱子突破訊號，代號,名稱,訊號日,訊號收盤,箱頂,箱底；可無）
+  營收月表.csv（revenue_signal.py 一起寫，全部股票當月營收年增、月增；可無）
   營收訊號.csv（scripts/revenue_signal.py 從月營收檔算的 R1＋R2A＋R3 三條全中名單，可無）
   股期.csv（Drive 每日報告資料 最上層 股期保證金_最新.csv；各組分兩排：有股票期貨在前、沒有的放第二排 noStf）
   twse.csv、tpex.csv（小主機抓的上市、上櫃全市場收盤，欄位 code,name,o,h,l,c,chg,vol；可無）
@@ -14,6 +16,9 @@
   - 名單裡不是股票代號的列（例如「（今日無，不湊數）」）不當成股票，改成族群的備註。
   - 選股名單、族群裡缺收盤或漲跌的股票，用 twse.csv／tpex.csv 補（只補空的欄位）。
   - 補完還缺的，列進輸出的 missing，網頁標「收盤資料未到」，並在終端機印警告。
+
+每次寫完 latest.json 都會存一份到 board/data/hist/YYYY-MM-DD.json（網頁選日期看以前的看板用）；
+手動改過 latest.json 後補存：python3 scripts/build_board.py --archive board/data/latest.json
 
 只修一份已產好的 latest.json（不重跑整份）：
   python3 scripts/build_board.py --patch <latest.json> <放 twse.csv、tpex.csv 的資料夾>
@@ -162,14 +167,36 @@ def main(src, ymd):
     revsig = rd(os.path.join(src, '營收訊號.csv'))
     if revsig:
         g = {'id': '營收訊號', 'name': '營收訊號提前關注', 'kind': 'revenue', 'color': '#b45309', 'codes': [],
-             'month': revsig[0].get('營收年月', '')}
+             'month': revsig[0].get('營收年月', ''),
+             'hold': '10 日', 'win': '十年勝率 48.8%／45.9%（訓練／驗證，大盤多頭才進），扣成本平均 +1.15%／+0.60%，贏隨便買 +0.52%／+0.10%'}
         for r in revsig:
             if not is_code(r.get('代號')): continue
             s = base(r['代號'], r['名稱'], r.get('市場', ''))
             if s.get('close') is None: s['close'] = num(r.get('收盤'))
-            s['revsig'] = {'ym': r.get('營收年月', ''), 'yoy': num(r.get('年增率%')), 'sur': num(r.get('驚喜分數'))}
+            s['revsig'] = {'ym': r.get('營收年月', ''), 'yoy': num(r.get('年增率%')), 'mom': num(r.get('月增率%')), 'sur': num(r.get('驚喜分數'))}
             g['codes'].append(r['代號'])
         groups[g['id']] = g; order.insert(2 if '空頭&狂飆' in groups else 1, g['id'])
+
+    # 12/18 20:43 尾大師：「3 年箱子突破、抱 60 日」也加進看板，註明持有天期、十年勝率。
+    # 箱子突破.csv（代號,名稱,訊號日,訊號收盤,箱頂,箱底）：箱子＝前 750 交易日還原收盤最高÷最低−1 ≤80%，收盤突破箱頂；
+    # 同一檔一年只算第一次。只列訊號日起還在 60 個交易日持有期內的（用 90 個日曆天近似）。
+    box = rd(os.path.join(src, '箱子突破.csv'))
+    if box:
+        today = datetime.date(int(ymd[:4]), int(ymd[4:6]), int(ymd[6:8]))
+        g = {'id': '箱子突破', 'name': '3年箱子突破', 'kind': 'box', 'color': '#6d28d9', 'codes': [],
+             'hold': '60 日', 'win': '十年勝率 66.2%／64.2%（訓練／驗證），大盤多頭時 62.8%／69.0%；扣成本平均 +5.47%／+10.54%，隨便買 +5.24%／+5.27%；抱 3～10 日沒有優勢'}
+        last = None
+        for r in sorted(box, key=lambda r: r.get('訊號日', '')):
+            if not is_code(r.get('代號')): continue
+            try: d = datetime.date.fromisoformat(r['訊號日'])
+            except ValueError: continue
+            last = r
+            if (today - d).days > 90 or d > today: continue
+            s = base(r['代號'], r['名稱'])
+            s['box'] = {'d': r['訊號日'], 'c': num(r.get('訊號收盤')), 'hi': num(r.get('箱頂')), 'lo': num(r.get('箱底'))}
+            if r['代號'] not in g['codes']: g['codes'].append(r['代號'])
+        if last: g['last'] = '%s %s（%s）' % (last['名稱'], last['代號'], last['訊號日'])
+        groups[g['id']] = g; order.insert(3 if '營收訊號' in groups else 2, g['id'])
 
     # 12/17 尾大師：選股名單（多頭名單、空頭&狂飆）只列有股票期貨的個股；21:39 追蹤族群（NAND、CPO…）也一樣。
     # 標的清單＝空頭&狂飆每日產的 股期保證金_最新.csv（期交所交易標的清單＋保證金），「代號」欄是標的證券代號。
@@ -187,6 +214,11 @@ def main(src, ymd):
         # 12/18 12:24 尾大師：「分第一排是有股票期货，第二排是没有股票期货…要注明」
         # → 沒有股期的不丟掉，放進 noStf，網頁在第二排標「沒有股票期貨」；平均、漲跌家數只算有股期的。
         if drop: g['noStf'] = drop
+    # 每檔附當月營收年增、月增（營收月表.csv＝revenue_signal.py 從月營收檔算的全部股票；看板指標沒有的才補）
+    for r in rd(os.path.join(src, '營收月表.csv')):
+        s = stocks.get(r.get('代號'))
+        if s is None: continue
+        s['revM'] = {'ym': r.get('營收年月', ''), 'yoy': num(r.get('年增率%')), 'mom': num(r.get('月增率%'))}
     # 消息面：小主機產的重大訊息＋新聞（每則有日期、來源）
     for r in news_rows:
         s = stocks.get(r.get('代號'))
@@ -336,12 +368,32 @@ def patch(path, src):
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
     print('patched', n, 'stocks; missing', len(out['missing']))
 
+def archive(latest):
+    """12/18 尾大師：要能選日期看以前的看板。把 latest.json 存一份到 board/data/hist/YYYY-MM-DD.json，
+    並更新 hist/index.json（日期新到舊）。同一天重跑就覆蓋那一天。"""
+    with open(latest, encoding='utf-8') as f:
+        d = json.load(f)
+    day = d.get('date')
+    if not re.match(r'^\d{4}-\d{2}-\d{2}$', day or ''):
+        print('警告：latest.json 沒有 date，不存歷史', file=sys.stderr); return
+    hd = os.path.join(os.path.dirname(os.path.abspath(latest)), 'hist')
+    os.makedirs(hd, exist_ok=True)
+    with open(os.path.join(hd, day + '.json'), 'w', encoding='utf-8') as f:
+        json.dump(d, f, ensure_ascii=False, separators=(',', ':'))
+    days = sorted({fn[:-5] for fn in os.listdir(hd) if re.match(r'^\d{4}-\d{2}-\d{2}\.json$', fn)}, reverse=True)
+    with open(os.path.join(hd, 'index.json'), 'w', encoding='utf-8') as f:
+        json.dump({'dates': days}, f, ensure_ascii=False)
+    print('歷史看板已存 %s，共 %d 天' % (day, len(days)))
+
 if __name__ == '__main__':
     if sys.argv[1] == '--patch':
-        patch(sys.argv[2], sys.argv[3]); sys.exit(0)
+        patch(sys.argv[2], sys.argv[3]); archive(sys.argv[2]); sys.exit(0)
+    if sys.argv[1] == '--archive':
+        archive(sys.argv[2]); sys.exit(0)
     src, ymd = sys.argv[1], sys.argv[2]
     out = main(src, ymd)
     dst = sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.path.dirname(__file__), '..', 'board', 'data', 'latest.json')
     with open(dst, 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
     print('groups', [(g['name'], len(g['codes'])) for g in out['groups']], 'stocks', len(out['stocks']), 'ind', out['hasIndicators'])
+    archive(dst)
