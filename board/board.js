@@ -62,7 +62,7 @@ var DISP={'注':['注','注意股（證交所／櫃買公告）'],'處':['處','
 function daysTo(d){if(!d)return null;var t=new Date(d+'T00:00:00+08:00'), b=new Date((BASE||D).date+'T00:00:00+08:00');return Math.round((t-b)/864e5)}
 /* 12/18 尾大師：多位老師一樣有推薦的要特別標記；N 字線型或開始飆漲要特別提醒 */
 var TSHORT={'陳於晨':'於晨','黎志建Vic':'Vic','萬寶投顧研究部':'萬寶'};function tShort(x){return TSHORT[x]||x}
-/* 12/19 尾大師選卡：⭐ 旁邊標上老師可靠度（近半年回測） */
+/* 12/19 尾大師選卡：⭐ 旁邊標上老師可靠度（影片推薦回測） */
 var RELC={'紅燈':'🔴','綠燈':'🟢','黃燈':'🟡','樣本不足':'⚪','未回測':'⚪'};
 function relOf(x){var g=(D.groups||[]).filter(function(g){return g.kind==='teacher'})[0];return g&&g.rel?g.rel[x]:null}
 function tRel(x){var r=relOf(x);return tShort(x)+(r&&r.light==='紅燈'?'🔴':'')}
@@ -165,7 +165,7 @@ function facetsFor(g){var f=['tech','pos','vol','chip','fund'];/* 12/18 22:43 �
 function tchBanner(g){var ss=stocksOf(g).concat(noStfOf(g)), hot=ss.filter(function(s){return recAlerts(s).some(function(x){return x[0]==='hot'})}), wt=ss.filter(function(s){return recAlerts(s).some(function(x){return x[0]==='wait'})});
   function nm(s){return '<b>'+(recN(s)>=2?'⭐':'')+esc(s.name)+' '+esc(s.code)+'</b>'+recTags(s)}
   return '<div class="rv-bn tch"><b>老師推薦・特別提醒</b>'+(hot.length?'<div class="tch-hot">'+hot.map(nm).join('<br>')+'</div>':'今天沒有 N 字再突破或開始飆漲。')+(wt.length?'<div class="tch-wait">'+wt.map(nm).join('<br>')+'</div>':'')+
-  holdLine(g)+'<small>⭐＝最近 90 天有 2 位以上老師看多（於晨、Vic 黎志建、萬寶投顧研究部、價值股雷達…）。「提及」＝講到但沒說看多看空。N 字＝收盤突破前 250 日最高且量 ≥20 日均量 1.5 倍→休息 3～30 個交易日、回檔 ≤15%→收盤再突破這波高點。開始飆漲＝漲幅 ≥5% 且量 ≥20 日均量 2 倍（盤中只看漲幅 ≥5%）。'+(g.sigDate?'線型狀態是 '+esc(g.sigDate.slice(5).replace('-','/'))+' 收盤判斷。':'')+'老師說法是講者觀點，歷史統計，不是投資建議。</small>'+(g.rel?'<div class="tch-rel"><b>老師可靠度（近半年回測）</b>'+Object.keys(g.rel).map(function(k){var r=g.rel[k];return '<div>'+(RELC[r.light]||'')+' <b>'+esc(tShort(k))+'</b> '+esc(r.light)+'：'+esc(r.t)+'</div>'}).join('')+'<small>⭐ 只代表 2 位以上老師都看多，不代表比較準。</small></div>':'')+'</div>'}
+  holdLine(g)+'<small>⭐＝最近 90 天有 2 位以上老師看多（於晨、Vic 黎志建、萬寶投顧研究部、價值股雷達…）。「提及」＝講到但沒說看多看空。N 字＝收盤突破前 250 日最高且量 ≥20 日均量 1.5 倍→休息 3～30 個交易日、回檔 ≤15%→收盤再突破這波高點。開始飆漲＝漲幅 ≥5% 且量 ≥20 日均量 2 倍（盤中只看漲幅 ≥5%）。'+(g.sigDate?'線型狀態是 '+esc(g.sigDate.slice(5).replace('-','/'))+' 收盤判斷。':'')+'老師說法是講者觀點，歷史統計，不是投資建議。</small>'+(g.rel?'<div class="tch-rel"><b>老師可靠度（影片推薦回測）</b>'+Object.keys(g.rel).map(function(k){var r=g.rel[k];return '<div>'+(RELC[r.light]||'')+' <b>'+esc(tShort(k))+'</b> '+esc(r.light)+'：'+esc(r.t)+'</div>'}).join('')+'<small>⭐ 只代表 2 位以上老師都看多，不代表比較準。</small></div>':'')+'</div>'}
 /* 營收訊號提前關注：最上面標大盤開關；空頭時寫明回測不支持進場 */
 function revBanner(g){var sw=(D.market||{}).switch||{}, on=sw.on==='開', ym=(g.month||'').replace('-','/');
   return '<div class="rv-bn '+(on?'on':'off')+'"><b>大盤開關 '+esc(sw.on||'—')+'</b>'+(on?'大盤多頭：回測期間這組持有 10 日平均贏過隨便買。':'大盤'+esc(sw.state||'空頭')+'：回測不支持進場，僅提前關注。')+
