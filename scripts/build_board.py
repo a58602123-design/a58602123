@@ -3,7 +3,7 @@
 
 用法：python3 scripts/build_board.py <輸入資料夾> <YYYYMMDD>
 輸入資料夾裡放（檔名固定，從 Drive 讀出後存成 UTF-8）：
-  收盤.csv、大盤開關.csv、多頭雙榜.csv、搜股2.csv（可無）、空頭.csv（空頭分析總表轉成的 CSV，可無）、
+  收盤.csv、大盤開關.csv、多頭雙榜.csv（只取 Python 新版列；搜股2 12/17 起不列入）、空頭.csv（空頭分析總表轉成的 CSV，可無）、
   看板指標.csv（小主機產的技術/籌碼/基本面指標，可無；沒有時網頁那些欄顯示「—」）
   箱子突破.csv（3 年箱子突破訊號，代號,名稱,訊號日,訊號收盤,箱頂,箱底；可無）
   長抱60日.csv 或 長抱60日_YYYYMMDD.csv（先基本面再線型，日期,代號,名稱,有股期,線型,基本面說明,大盤,收盤；可無）
@@ -152,7 +152,6 @@ def main(src, ymd):
     close = rd(os.path.join(src, '收盤.csv'))
     sw = rd(os.path.join(src, '大盤開關.csv'))
     dual = rd(os.path.join(src, '多頭雙榜.csv'))
-    sg2 = rd(os.path.join(src, '搜股2.csv'))
     short = rd(os.path.join(src, '空頭.csv')) or short_from_md(os.path.join(src, '空頭分析.md'))
     ind = {r['代號']: r for r in rd(os.path.join(src, '看板指標.csv')) if r.get('代號')}
     # 12/18 22:43 尾大師：「新闻不用抓了，抓着也不是我想要看的。」→ 不讀看板消息／看板新聞，也不從空頭分析的新聞面補
@@ -190,8 +189,9 @@ def main(src, ymd):
         market['switch'] = {'state': r.get('大盤狀態'), 'season': r.get('季線'), 'on': r.get('開關'),
                             'ma20': num(r.get('加權MA20')), 'ma60': num(r.get('加權MA60')), 'r20': num(r.get('加權近20日漲幅%'))}
 
-    # 多頭名單：多頭雙榜（現行版）＋搜股2，同一檔合併標籤
-    if dual or sg2:
+    # 多頭名單：只用多頭雙榜的 Python 新版（12/17 23:11 尾大師選卡「只留 Python 一套」，搜股2 不再列入）
+    dual = [r for r in dual if not (r.get('來源') or '').startswith('搜股2')]
+    if dual:
         g = {'id': '多頭名單', 'name': '多頭名單', 'kind': 'long', 'color': '#d93a3a', 'codes': []}
         for r in dual:
             if not is_code(r.get('代號')):
@@ -202,16 +202,6 @@ def main(src, ymd):
             s.setdefault('picks', []).append({'src': r['來源'], 'board': r['榜別'], 'rank': num(r['排名']), 'pattern': r['型態'],
                                                'score': num(r['R4分']), 'trigger': num(r['觸發／突破價']), 'stop': num(r['失效價']), 'vr': num(r['量比'])})
             if r['代號'] not in g['codes']: g['codes'].append(r['代號'])
-        for r in sg2:
-            code = r.get('代碼') or r.get('代號')
-            if not is_code(code):
-                if (code or '').strip(): g['note'] = add_note(g.get('note'), '搜股2 ' + (r.get('榜') or ''), code)
-                continue
-            s = base(code, r['名稱'])
-            if not any(p['src'] == '搜股2' for p in s.get('picks', [])):
-                s.setdefault('picks', []).append({'src': '搜股2', 'board': r['榜'], 'rank': num(r['排名']), 'pattern': r['型態'],
-                                                   'score': num((r.get('總分') or '').split('/')[0]), 'trigger': num(r.get('突破價')), 'stop': num(r.get('失效價')), 'vr': num(r.get('量比'))})
-            if code not in g['codes']: g['codes'].append(code)
         groups[g['id']] = g; order.insert(0, g['id'])
 
     if short:
@@ -362,7 +352,7 @@ def main(src, ymd):
 
     sources = [
         {'name': '收盤、漲跌', 'from': '證交所、櫃買中心每日收盤（每日報告 20:07 收盤回報）'},
-        {'name': '大盤開關、多頭雙榜、搜股2、空頭&狂飆', 'from': '空頭&狂飆專用-Python 每日產出（證交所、櫃買中心資料計算）'},
+        {'name': '大盤開關、多頭雙榜、空頭&狂飆', 'from': '空頭&狂飆專用-Python 每日產出（證交所、櫃買中心資料計算）'},
     ]
     if trows:
         sources.append({'name': '老師推薦', 'from': '於晨都在、股市V他命（黎志建）YouTube；萬寶投顧研究部、價值股雷達 FB（講者觀點，日期與出處見個股頁）'})
